@@ -126,6 +126,19 @@ Click the **Profiles & Data** (`⚙`, shortcut `d`) button in the dashboard head
 
 ---
 
+## Google Calendar Export (`.ics`) & Team Cloud Blueprint
+
+- **One-Click Calendar Import (Zero Setup):**
+  - Open the **Schedule** tab in the dashboard, choose your start date, daily hours, days/week, and study start time (default `19:00`), then click **`Export .ics (Google Calendar)`**.
+  - Import the downloaded `.ics` file in Google Calendar via **Settings → Import & Export → Import** (also works with Apple & Outlook calendars; includes 15-minute reminders, deliverables, and resource links).
+  - Or run from CLI:
+    ```bash
+    python planner.py export --format ics --start 2026-12-28 --hours 2 --days 6 --time 19:00 --out study_schedule.ics
+    ```
+- **Multi-User Teams (Gmail Sign-In) & Live Calendar Sync:** See [docs/TEAM_CLOUD_ARCHITECTURE.md](docs/TEAM_CLOUD_ARCHITECTURE.md) for the full production architecture (Supabase Auth/Postgres/RLS + FastAPI + optional Google Calendar API) designed as a Month 5–6 capstone.
+
+---
+
 ## What You Might Miss (Common Beginner Traps)
 
 Even the best roadmap won't get you hired if you fall into these traps:
@@ -162,7 +175,7 @@ engine = registry.create_engine(PlanConfig(exporter="oneline"))
 print(engine.export_report())
 ```
 
-Built-in exporter plugins: `markdown`, `csv`.
+Built-in exporters: `markdown`, `csv`, and `ics` (RFC 5545 Google/Apple/Outlook calendar via `IcsCalendarExporter`).
 
 Beginner extension ideas to practice as you study:
 - **Month 1:** Add an `HtmlReportExporter` plugin.

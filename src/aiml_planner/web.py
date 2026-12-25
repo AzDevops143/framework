@@ -17,6 +17,7 @@ from urllib.parse import parse_qs, urlparse
 
 from aiml_planner.core.engine import PlannerEngine
 from aiml_planner.exporters.csv_exporter import CsvReportExporter
+from aiml_planner.exporters.ics_exporter import IcsCalendarExporter
 from aiml_planner.models import ProgressEntry, TaskCategory, TaskStatus
 from aiml_planner.providers.json_provider import JsonRoadmapProvider
 from aiml_planner.storage.json_storage import JsonStorageBackend
@@ -1915,9 +1916,18 @@ DASHBOARD_HTML = r"""<!DOCTYPE html>
           <label class="field">Days/week
             <input id="sched-days" class="input input-sm num" type="number" min="1" max="7" value="6" style="width:72px" />
           </label>
+          <label class="field">Start time
+            <input id="sched-time" class="input input-sm num" type="time" value="19:00" style="width:106px" />
+          </label>
           <button id="sched-generate-btn" class="btn btn-primary btn-sm" type="button" style="height:31px">Generate</button>
+          <a id="sched-ics-link" class="btn btn-sm" href="/api/calendar.ics" download style="height:31px;text-decoration:none;">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+            Export .ics (Google Calendar)
+          </a>
         </div>
       </div>
+
+      <p class="stat-sub" style="margin:0 0 10px;">Tip: Click <strong>Export .ics (Google Calendar)</strong>, then open Google Calendar → <em>Settings → Import &amp; Export → Import</em>.</p>
 
       <div class="schedule-meta-pills" id="schedule-pills"></div>
 
@@ -3170,6 +3180,11 @@ DASHBOARD_HTML = r"""<!DOCTYPE html>
     }
     const hours = parseFloat(document.getElementById("sched-hours").value) || 2;
     const days = parseInt(document.getElementById("sched-days").value, 10) || 6;
+    const startTime = (document.getElementById("sched-time").value || "19:00").trim();
+    const icsLink = document.getElementById("sched-ics-link");
+    if (icsLink) {
+      icsLink.href = `/api/calendar.ics?start=${encodeURIComponent(startInput.value)}&hours=${encodeURIComponent(hours)}&days=${encodeURIComponent(days)}&time=${encodeURIComponent(startTime)}`;
+    }
     const tbody = document.getElementById("schedule-body");
     tbody.innerHTML = `<tr><td colspan="6" style="text-align:center;color:var(--text-muted);padding:20px;">Generating schedule…</td></tr>`;
 
@@ -3852,6 +3867,40 @@ def make_handler(
                         )
                         return
                     raise ValueError("Unsupported export format for GET: expected 'csv'.")
+
+                if parsed.path == "/api/calendar.ics":
+                    start_str = qs.get("start", [date.today().isoformat()])[0]
+                    hours = _parse_bounded_float(qs.get("hours", ["2.0"])[0], "hours", 0.5, 24.0)
+                    days = _parse_bounded_int(qs.get("days", ["6"])[0], "days", 1, 7)
+                    time_str = qs.get("time", ["19:00"])[0]
+                    try:
+                        start = date.fromisoformat(start_str)
+                    except ValueError as exc:
+                        raise ValueError("Invalid start date: expected YYYY-MM-DD.") from exc
+                    exporter = IcsCalendarExporter(daily_start_time=time_str)
+                    with state_lock:
+                        active = profile_state["active"]
+                        slots = engine.generate_schedule(
+                            start_date=start,
+                            daily_hours=hours,
+                            study_days_per_week=days,
+                        )
+                        ics_text = exporter.export_schedule(
+                            plan=engine.plan,
+                            slots=slots,
+                            progress=engine.get_progress(),
+                            uid_prefix=Path(active).stem,
+                        )
+                    safe_stem = SAFE_FILENAME_RE.sub("_", Path(active).stem).strip("_") or "roadmap"
+                    filename = f"{safe_stem}_schedule_{start.isoformat()}.ics"
+                    self._send(
+                        HTTPStatus.OK,
+                        ics_text.encode("utf-8"),
+                        "text/calendar; charset=utf-8",
+                        cache_control="no-store",
+                        extra_headers={"Content-Disposition": f'attachment; filename="{filename}"'},
+                    )
+                    return
 
                 if parsed.path == "/api/schedule":
                     start_str = qs.get("start", [date.today().isoformat()])[0]

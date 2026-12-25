@@ -871,6 +871,99 @@ class TestCliAndWeb(unittest.TestCase):
             server.shutdown()
             server.server_close()
 
+    def test_ics_calendar_exporter_and_cli_and_web(self) -> None:
+        from aiml_planner.exporters.ics_exporter import IcsCalendarExporter, parse_start_time
+
+        self.assertEqual(parse_start_time("19:30"), (19, 30))
+        with self.assertRaises(ValueError):
+            parse_start_time("25:00")
+        with self.assertRaises(ValueError):
+            parse_start_time("7pm")
+
+        engine = build_default_registry().create_engine(
+            PlanConfig(roadmap_path=str(self.roadmap_path), progress_path=str(self.progress_path))
+        )
+        engine.mark_task("W01-T1", TaskStatus.DONE, notes="Line 1, semi; slash\\")
+        slots = engine.generate_schedule(start_date=date(2026, 12, 28), daily_hours=2.0, study_days_per_week=6)
+        ics = IcsCalendarExporter(daily_start_time="19:00", reminder_minutes=15).export_schedule(
+            plan=engine.plan,
+            slots=slots,
+            progress=engine.get_progress(),
+            uid_prefix="test_plan",
+        )
+        self.assertTrue(ics.startswith("BEGIN:VCALENDAR\r\n"))
+        self.assertTrue(ics.endswith("END:VCALENDAR\r\n"))
+        self.assertEqual(ics.count("BEGIN:VEVENT"), len(slots))
+        self.assertIn("DTSTART:20261228T190000", ics)
+        self.assertIn("TRIGGER:-PT15M", ics)
+        for line in ics.split("\r\n"):
+            self.assertLessEqual(len(line.encode("utf-8")), 75)
+
+        # CLI export --format ics and bad --time check.
+        out_ics = self.tmp / "schedule.ics"
+        rc = cli_main(
+            [
+                "--roadmap",
+                str(self.roadmap_path),
+                "--progress",
+                str(self.progress_path),
+                "export",
+                "--format",
+                "ics",
+                "--start",
+                "2026-12-28",
+                "--time",
+                "20:00",
+                "--out",
+                str(out_ics),
+            ]
+        )
+        self.assertEqual(rc, 0)
+        self.assertTrue(out_ics.exists())
+        self.assertIn("DTSTART:20261228T200000", out_ics.read_text(encoding="utf-8"))
+
+        bad_rc = cli_main(
+            [
+                "--roadmap",
+                str(self.roadmap_path),
+                "--progress",
+                str(self.progress_path),
+                "export",
+                "--format",
+                "ics",
+                "--time",
+                "99:00",
+                "--out",
+                str(self.tmp / "bad.ics"),
+            ]
+        )
+        self.assertEqual(bad_rc, 1)
+
+        # Web endpoint GET /api/calendar.ics + 400 validation.
+        server = create_server(engine, host="127.0.0.1", port=0, export_path=self.tmp / "R.md")
+        port = server.server_address[1]
+        thread = threading.Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        try:
+            base_url = f"http://127.0.0.1:{port}"
+            with urllib.request.urlopen(
+                f"{base_url}/api/calendar.ics?start=2026-12-28&hours=2&days=6&time=18:30"
+            ) as resp:
+                self.assertEqual(resp.status, 200)
+                self.assertEqual(resp.headers.get("Content-Type"), "text/calendar; charset=utf-8")
+                self.assertEqual(resp.headers.get("Cache-Control"), "no-store")
+                self.assertIn(".ics", resp.headers.get("Content-Disposition", ""))
+                body = resp.read().decode("utf-8")
+                self.assertIn("BEGIN:VCALENDAR", body)
+                self.assertIn("DTSTART:20261228T183000", body)
+
+            with self.assertRaises(urllib.error.HTTPError) as ctx:
+                urllib.request.urlopen(f"{base_url}/api/calendar.ics?time=bad")
+            self.assertEqual(ctx.exception.code, 400)
+        finally:
+            server.shutdown()
+            server.server_close()
+
 
 if __name__ == "__main__":
     unittest.main()

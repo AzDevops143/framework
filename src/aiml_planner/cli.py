@@ -66,18 +66,22 @@ def build_parser() -> argparse.ArgumentParser:
     sched_cmd.add_argument("--days", type=int, default=None, help="Study days per week, 1-7 (default: config or 6).")
     sched_cmd.add_argument("--limit", type=int, default=20, help="Max schedule rows to display (default: 20).")
 
-    export_cmd = sub.add_parser("export", help="Export roadmap and progress to Markdown or CSV.")
+    export_cmd = sub.add_parser("export", help="Export roadmap and progress to Markdown, CSV, or iCalendar (.ics).")
     export_cmd.add_argument(
         "--format",
-        choices=("markdown", "csv"),
+        choices=("markdown", "csv", "ics"),
         default=None,
-        help="Report format: markdown or csv (default: config or markdown).",
+        help="Report format: markdown, csv, or ics for Google Calendar (default: config or markdown).",
     )
     export_cmd.add_argument(
         "--out",
         default=None,
-        help="Output file path (default: ROADMAP.md for markdown, ROADMAP.csv for csv).",
+        help="Output file path (default: ROADMAP.md, ROADMAP.csv, or study_schedule.ics).",
     )
+    export_cmd.add_argument("--start", default=None, help="Schedule start date for --format ics (YYYY-MM-DD).")
+    export_cmd.add_argument("--hours", type=float, default=None, help="Study hours/day for --format ics.")
+    export_cmd.add_argument("--days", type=int, default=None, help="Study days/week (1-7) for --format ics.")
+    export_cmd.add_argument("--time", default="19:00", help="Daily start time HH:MM for --format ics (default: 19:00).")
 
     reset_cmd = sub.add_parser("reset", help="Clear all saved progress.")
     reset_cmd.add_argument("--confirm", action="store_true", help="Required flag to confirm reset.")
@@ -112,7 +116,7 @@ def main(argv: Sequence[str] | None = None) -> int:
 def _dispatch(args: argparse.Namespace) -> int:
     config = _resolve_config(args)
 
-    if args.command == "export" and args.format is not None:
+    if args.command == "export" and args.format in ("markdown", "csv"):
         config = replace(config, exporter=args.format)
 
     registry = build_default_registry()
@@ -310,6 +314,44 @@ def _dispatch(args: argparse.Namespace) -> int:
         return 0
 
     if args.command == "export":
+        if args.format == "ics":
+            import os
+            import tempfile
+
+            from aiml_planner.exporters.ics_exporter import IcsCalendarExporter
+
+            start_raw = args.start if args.start is not None else config.start_date
+            start = _parse_start_date(start_raw) or date.today()
+            daily_hours = args.hours if args.hours is not None else config.daily_hours
+            study_days = args.days if args.days is not None else config.study_days_per_week
+            exporter = IcsCalendarExporter(daily_start_time=args.time)
+            slots = engine.generate_schedule(
+                start_date=start,
+                daily_hours=daily_hours,
+                study_days_per_week=study_days,
+            )
+            ics_text = exporter.export_schedule(
+                plan=engine.plan,
+                slots=slots,
+                progress=engine.get_progress(),
+                uid_prefix=Path(config.roadmap_path).stem,
+            )
+            out = Path(args.out if args.out is not None else "study_schedule.ics")
+            out.parent.mkdir(parents=True, exist_ok=True)
+            fd, tmp_name = tempfile.mkstemp(dir=out.parent, prefix=".ics_", suffix=".tmp")
+            try:
+                with os.fdopen(fd, "w", encoding="utf-8", newline="") as tmp:
+                    tmp.write(ics_text)
+                    tmp.flush()
+                    os.fsync(tmp.fileno())
+                os.replace(tmp_name, out)
+            except Exception:
+                if os.path.exists(tmp_name):
+                    os.unlink(tmp_name)
+                raise
+            print(f"Exported {len(slots)} Google Calendar sessions (ics) to {out}")
+            return 0
+
         default_out = "ROADMAP.csv" if config.exporter == "csv" else "ROADMAP.md"
         out = Path(args.out if args.out is not None else default_out)
         engine.export_report(out)
