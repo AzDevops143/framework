@@ -34,6 +34,7 @@ from aiml_planner import (  # noqa: E402
     load_config,
 )
 from aiml_planner.cli import main as cli_main  # noqa: E402
+from aiml_planner.config import load_tutors  # noqa: E402
 from aiml_planner.exporters.csv_exporter import CSV_COLUMNS, CsvReportExporter  # noqa: E402
 from aiml_planner.exporters.markdown_exporter import _format_resource_link  # noqa: E402
 from aiml_planner.providers.json_provider import JsonRoadmapProvider  # noqa: E402
@@ -201,7 +202,7 @@ class TestRoadmapAndEngine(unittest.TestCase):
         four_days_ago = today - timedelta(days=4)
 
         def _entry(tid: str, d: date, status: TaskStatus = TaskStatus.DONE) -> ProgressEntry:
-            ts = datetime(d.year, d.month, d.day, 10, 0, tzinfo=timezone.utc).isoformat()
+            ts = datetime(d.year, d.month, d.day, 12, 0).astimezone().astimezone(timezone.utc).isoformat()
             return ProgressEntry(task_id=tid, status=status, updated_at=ts)
 
         # Consecutive ending today; multiple completions same day count as 1.
@@ -436,6 +437,61 @@ class TestStorageAndValidation(unittest.TestCase):
         with self.assertRaises(FileNotFoundError):
             load_config(self.tmp / "missing.json")
 
+    def test_load_tutors_directory_and_validation(self) -> None:
+        tutors_path = ROOT / "configs" / "tutors.json"
+        data = load_tutors(tutors_path)
+        items = data["items"]
+        self.assertGreaterEqual(len(items), 16)
+        required_keys = {
+            "id",
+            "name",
+            "type",
+            "creator",
+            "url",
+            "website_url",
+            "months",
+            "topics",
+            "level",
+            "best_for",
+            "cost",
+        }
+        seen_types: set[str] = set()
+        for item in items:
+            self.assertTrue(required_keys.issubset(item.keys()), f"Missing keys in {item}")
+            seen_types.add(item["type"])
+            self.assertTrue(item["url"].startswith("https://"))
+            if item["website_url"]:
+                self.assertTrue(item["website_url"].startswith("https://"))
+            self.assertTrue(all(1 <= m <= 6 for m in item["months"]))
+        self.assertIn("video", seen_types)
+        self.assertTrue(seen_types.intersection({"website", "interactive"}))
+
+        # Missing file degrades gracefully.
+        missing = load_tutors(self.tmp / "no_tutors.json")
+        self.assertEqual(missing["items"], [])
+
+        # Corrupt / invalid payloads raise ValueError.
+        bad_cases = [
+            "{not json",
+            json.dumps({"items": "nope"}),
+            json.dumps({"items": [{"id": "T1", "name": "A", "type": "podcast", "url": "https://a.com"}]}),
+            json.dumps({"items": [{"id": "T1", "name": "A", "type": "video", "url": "javascript:alert(1)"}]}),
+            json.dumps({"items": [{"id": "T1", "name": "A", "type": "video", "url": "https://a.com", "months": [9]}]}),
+            json.dumps(
+                {
+                    "items": [
+                        {"id": "T1", "name": "A", "type": "video", "url": "https://a.com"},
+                        {"id": "t1", "name": "B", "type": "video", "url": "https://b.com"},
+                    ]
+                }
+            ),
+        ]
+        for idx, raw in enumerate(bad_cases):
+            p = self.tmp / f"bad_tutors_{idx}.json"
+            p.write_text(raw, encoding="utf-8")
+            with self.assertRaises(ValueError, msg=f"Tutors case {idx} should fail"):
+                load_tutors(p)
+
 
 class TestExportersAndPlugins(unittest.TestCase):
     def setUp(self) -> None:
@@ -638,6 +694,10 @@ class TestCliAndWeb(unittest.TestCase):
             )
             urllib.request.urlopen(exp_req).read()
             self.assertTrue(export_path.exists())
+
+            tutors_resp = json.loads(urllib.request.urlopen(f"{base_url}/api/tutors").read().decode("utf-8"))
+            self.assertIn("items", tutors_resp)
+            self.assertGreaterEqual(len(tutors_resp["items"]), 16)
         finally:
             server.shutdown()
             server.server_close()

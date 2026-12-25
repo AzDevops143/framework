@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import json
 import math
+import os
+import tempfile
 from datetime import date, datetime, timedelta, timezone
 from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -12,6 +14,7 @@ from typing import Any
 from urllib.parse import parse_qs, urlparse
 
 from aiml_planner.core.engine import PlannerEngine
+from aiml_planner.exporters.csv_exporter import CsvReportExporter
 from aiml_planner.models import TaskCategory, TaskStatus
 
 MAX_REQUEST_BYTES = 1_048_576  # 1 MiB safety limit for POST bodies
@@ -126,6 +129,16 @@ DASHBOARD_HTML = r"""<!DOCTYPE html>
     --toast-text: #f8fafc;
     --toast-muted: #cbd5e1;
     --toast-border: #334155;
+
+    --vid-bg: #fef2f2;
+    --vid-text: #b91c1c;
+    --vid-border: #fecaca;
+    --vid-solid: #b91c1c;
+    --vid-solid-hover: #991b1b;
+
+    --code-bg: #f1f5f9;
+    --code-text: #0f172a;
+    --code-border: #cbd5e1;
   }
 
   [data-theme="dark"] {
@@ -200,6 +213,16 @@ DASHBOARD_HTML = r"""<!DOCTYPE html>
     --toast-text: #f8fafc;
     --toast-muted: #cbd5e1;
     --toast-border: #334155;
+
+    --vid-bg: rgba(239, 68, 68, 0.16);
+    --vid-text: #fca5a5;
+    --vid-border: rgba(248, 113, 113, 0.36);
+    --vid-solid: #b91c1c;
+    --vid-solid-hover: #991b1b;
+
+    --code-bg: #1e293b;
+    --code-text: #e2e8f0;
+    --code-border: #334155;
   }
 
   * { box-sizing: border-box; }
@@ -1081,11 +1104,11 @@ DASHBOARD_HTML = r"""<!DOCTYPE html>
   .res-link {
     display: inline-flex;
     align-items: center;
-    gap: 4px;
+    gap: 5px;
     padding: 3px 9px;
     border-radius: 7px;
     font-size: 0.76rem;
-    font-weight: 500;
+    font-weight: 550;
     color: var(--accent-text);
     background: var(--accent-soft);
     border: 1px solid var(--accent-soft-border);
@@ -1098,6 +1121,244 @@ DASHBOARD_HTML = r"""<!DOCTYPE html>
     border-color: var(--accent);
     text-decoration: underline;
   }
+  .res-link.res-video {
+    color: var(--vid-text);
+    background: var(--vid-bg);
+    border-color: var(--vid-border);
+  }
+  .res-link.res-video:hover {
+    background: var(--surface);
+    border-color: var(--vid-text);
+  }
+  .res-link svg { flex-shrink: 0; }
+  .inline-code {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 0.84em;
+    padding: 1px 5px;
+    border-radius: 5px;
+    background: var(--code-bg);
+    color: var(--code-text);
+    border: 1px solid var(--code-border);
+    word-break: break-word;
+  }
+
+  /* Header Shortcuts Popover */
+  .header-right-tools {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    position: relative;
+    flex-wrap: wrap;
+  }
+  .popover {
+    position: absolute;
+    top: calc(100% + 10px);
+    right: 0;
+    width: 280px;
+    max-width: calc(100vw - 28px);
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    box-shadow: var(--shadow-md);
+    padding: 14px 16px;
+    z-index: 80;
+  }
+  .popover h3 {
+    margin: 0 0 10px;
+    font-size: 0.84rem;
+    font-weight: 700;
+    color: var(--text);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .shortcut-list {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .shortcut-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 0.8rem;
+    color: var(--text-secondary);
+    gap: 10px;
+  }
+  .kbd {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 0.72rem;
+    font-weight: 700;
+    color: var(--text);
+    background: var(--surface-subtle);
+    border: 1px solid var(--border-strong);
+    border-radius: 5px;
+    padding: 2px 7px;
+    white-space: nowrap;
+  }
+
+  /* Tutors & Docs Hub */
+  .tutors-stats {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 12px;
+    margin-bottom: 16px;
+  }
+  .tutor-mini-stat {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 12px 15px;
+    box-shadow: var(--shadow-xs);
+  }
+  .tutor-mini-stat .num {
+    font-size: 1.35rem;
+    font-weight: 800;
+    color: var(--text);
+    letter-spacing: -0.02em;
+    display: block;
+    margin-top: 2px;
+  }
+  .tutor-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+    gap: 14px;
+  }
+  .tutor-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 18px;
+    box-shadow: var(--shadow-sm);
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    transition: border-color 0.15s ease, transform 0.12s ease, box-shadow 0.15s ease;
+  }
+  .tutor-card:hover {
+    border-color: var(--border-strong);
+    transform: translateY(-1px);
+    box-shadow: var(--shadow-md);
+  }
+  .tutor-card-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .type-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 0.72rem;
+    font-weight: 700;
+    padding: 3px 9px;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    white-space: nowrap;
+  }
+  .type-badge.video {
+    background: var(--vid-bg);
+    color: var(--vid-text);
+    border-color: var(--vid-border);
+  }
+  .type-badge.website {
+    background: var(--accent-soft);
+    color: var(--accent-text);
+    border-color: var(--accent-soft-border);
+  }
+  .type-badge.interactive {
+    background: var(--green-soft);
+    color: var(--green-text);
+    border-color: var(--green-border);
+  }
+  .tutor-card h3 {
+    margin: 0;
+    font-size: 1.02rem;
+    font-weight: 750;
+    letter-spacing: -0.01em;
+    color: var(--text);
+  }
+  .tutor-creator {
+    font-size: 0.8rem;
+    color: var(--text-muted);
+    margin-top: 1px;
+  }
+  .tutor-best {
+    font-size: 0.84rem;
+    color: var(--text-secondary);
+    line-height: 1.46;
+    margin: 0;
+  }
+  .tutor-meta-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+    align-items: center;
+  }
+  .month-jump-pill {
+    font-size: 0.71rem;
+    font-weight: 700;
+    padding: 2px 8px;
+    border-radius: 6px;
+    background: var(--surface-subtle);
+    color: var(--text-secondary);
+    border: 1px solid var(--border);
+    cursor: pointer;
+    transition: background 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+  }
+  .month-jump-pill:hover {
+    background: var(--accent-soft);
+    border-color: var(--accent-soft-border);
+    color: var(--accent-text);
+  }
+  .tutor-actions {
+    margin-top: auto;
+    padding-top: 8px;
+    border-top: 1px solid var(--border);
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .tutor-link-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 7px 12px;
+    border-radius: 9px;
+    font-size: 0.8rem;
+    font-weight: 650;
+    text-decoration: none;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text);
+    transition: background 0.14s ease, border-color 0.14s ease, filter 0.14s ease;
+    white-space: nowrap;
+  }
+  .tutor-link-btn:hover { background: var(--surface-hover); border-color: var(--border-strong); }
+  .tutor-link-btn.primary-video {
+    background: var(--vid-solid);
+    border-color: var(--vid-solid);
+    color: #ffffff;
+  }
+  .tutor-link-btn.primary-video:hover { background: var(--vid-solid-hover); border-color: var(--vid-solid-hover); }
+  .tutor-link-btn.primary-website {
+    background: #2563eb;
+    border-color: #2563eb;
+    color: #ffffff;
+  }
+  .tutor-link-btn.primary-website:hover { background: #1d4ed8; border-color: #1d4ed8; }
+  .tutor-link-btn.primary-interactive {
+    background: #047857;
+    border-color: #047857;
+    color: #ffffff;
+  }
+  .tutor-link-btn.primary-interactive:hover { background: #065f46; border-color: #065f46; }
   .res-link-text {
     overflow: hidden;
     text-overflow: ellipsis;
@@ -1276,6 +1537,7 @@ DASHBOARD_HTML = r"""<!DOCTYPE html>
   }
   @media (max-width: 900px) {
     .stats-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .tutors-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .viz-grid { grid-template-columns: 1fr; }
   }
   @media (max-width: 735px) {
@@ -1291,16 +1553,21 @@ DASHBOARD_HTML = r"""<!DOCTYPE html>
     .week-head-right { justify-content: space-between; }
     .week-progress-mini { text-align: left; }
     .header-actions { width: 100%; justify-content: space-between; }
+    .popover { right: auto; left: 0; }
   }
   @media (max-width: 440px) {
     .stats-grid { grid-template-columns: 1fr; }
+    .tutors-stats { grid-template-columns: 1fr 1fr; gap: 8px; }
+    .tutor-grid { grid-template-columns: 1fr; }
     .month-grid { grid-template-columns: 1fr 1fr; gap: 6px; }
     .brand-text h1 { font-size: 1rem; }
     .cat-row { grid-template-columns: 76px minmax(0, 1fr) 74px; gap: 6px; }
     .heatmap-row { grid-template-columns: 30px repeat(4, minmax(0, 1fr)); gap: 4px; }
     .heatmap-month-lbl { font-size: 0.68rem; }
     .heat-cell { padding: 0 5px; font-size: 0.68rem; height: 26px; }
-    .tab-btn { padding: 6px 9px; font-size: 0.79rem; }
+    .tab-group { width: 100%; justify-content: space-between; }
+    .tab-btn { flex: 1 1 0; text-align: center; padding: 6px 6px; font-size: 0.74rem; }
+    .header-right-tools { width: 100%; justify-content: flex-end; }
     .res-link-text { max-width: 210px; }
     .schedule-controls .btn-primary { width: 100%; }
   }
@@ -1327,15 +1594,37 @@ DASHBOARD_HTML = r"""<!DOCTYPE html>
       <div class="tab-group" role="tablist" aria-label="Views">
         <button id="tab-roadmap" class="tab-btn active" role="tab" aria-selected="true" aria-controls="view-roadmap" data-view="roadmap">Roadmap</button>
         <button id="tab-schedule" class="tab-btn" role="tab" aria-selected="false" aria-controls="view-schedule" data-view="schedule">6-Month Schedule</button>
+        <button id="tab-tutors" class="tab-btn" role="tab" aria-selected="false" aria-controls="view-tutors" data-view="tutors">Tutors &amp; Docs</button>
       </div>
-      <button id="theme-toggle" class="btn btn-icon" type="button" aria-label="Switch to dark theme" aria-pressed="false" title="Toggle light / dark theme">
-        <svg id="theme-icon-sun" class="hidden" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
-        <svg id="theme-icon-moon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
-      </button>
-      <button id="export-btn" class="btn btn-primary" type="button">
-        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-        <span id="export-btn-label">Export ROADMAP.md</span>
-      </button>
+      <div class="header-right-tools">
+        <button id="shortcuts-btn" class="btn btn-icon" type="button" aria-label="Keyboard shortcuts" aria-expanded="false" aria-controls="shortcuts-popover" title="Keyboard shortcuts (?)">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+        </button>
+        <div id="shortcuts-popover" class="popover hidden" role="dialog" aria-label="Keyboard shortcuts">
+          <h3><span>Keyboard Shortcuts</span><button id="shortcuts-close" class="btn btn-sm btn-ghost" type="button" aria-label="Close shortcuts">&times;</button></h3>
+          <ul class="shortcut-list">
+            <li class="shortcut-item"><span>Focus search</span><span class="kbd">/</span></li>
+            <li class="shortcut-item"><span>Roadmap view</span><span class="kbd">1</span></li>
+            <li class="shortcut-item"><span>Schedule view</span><span class="kbd">2</span></li>
+            <li class="shortcut-item"><span>Tutors &amp; Docs</span><span class="kbd">3</span></li>
+            <li class="shortcut-item"><span>Toggle light / dark</span><span class="kbd">t</span></li>
+            <li class="shortcut-item"><span>Save inline note</span><span class="kbd">Enter</span></li>
+            <li class="shortcut-item"><span>Close / cancel</span><span class="kbd">Esc</span></li>
+          </ul>
+        </div>
+        <button id="theme-toggle" class="btn btn-icon" type="button" aria-label="Switch to dark theme" aria-pressed="false" title="Toggle light / dark theme (t)">
+          <svg id="theme-icon-sun" class="hidden" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+          <svg id="theme-icon-moon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+        </button>
+        <button id="export-csv-btn" class="btn" type="button" title="Export progress as CSV">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+          <span id="export-csv-label">Export CSV</span>
+        </button>
+        <button id="export-btn" class="btn btn-primary" type="button">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          <span id="export-btn-label">Export MD</span>
+        </button>
+      </div>
     </nav>
   </div>
 </header>
@@ -1498,6 +1787,53 @@ DASHBOARD_HTML = r"""<!DOCTYPE html>
       </div>
     </div>
   </section>
+
+  <section id="view-tutors" class="hidden" role="tabpanel" aria-labelledby="tab-tutors">
+    <div class="card" style="margin-bottom:16px;border-left:4px solid var(--accent-indigo);">
+      <div class="today-header" style="margin-bottom:4px;">
+        <div>
+          <h2 style="margin:0;font-size:1.08rem;">Curated Tutors &amp; Official Docs Hub</h2>
+          <p class="stat-sub" style="margin:3px 0 0;" id="tutors-desc">Free YouTube tutors, structured playlists, official documentation, and interactive practice mapped to Months 1–6.</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="tutors-stats" id="tutors-stats"></div>
+
+    <div class="card toolbar">
+      <div class="toolbar-row">
+        <div class="search-wrap">
+          <span class="search-icon" aria-hidden="true">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          </span>
+          <input id="tutor-search-input" class="input search-input" type="search" placeholder="Search tutors, creators, topics (e.g. Karpathy, PyTorch, SQL, RAG)…" aria-label="Search tutors and docs" style="padding-right:34px" />
+          <button id="tutor-search-clear" class="search-clear hidden" type="button" aria-label="Clear tutor search">&times;</button>
+        </div>
+        <span class="filter-summary" id="tutor-filter-summary"></span>
+      </div>
+      <div class="toolbar-row">
+        <div class="pill-group" id="tutor-type-pills" role="group" aria-label="Filter by resource type">
+          <span class="pill-label">Type:</span>
+          <button class="filter-pill active" type="button" data-tutor-type="all" aria-pressed="true">All</button>
+          <button class="filter-pill" type="button" data-tutor-type="video" aria-pressed="false">Video Tutors</button>
+          <button class="filter-pill" type="button" data-tutor-type="website" aria-pressed="false">Websites &amp; Docs</button>
+          <button class="filter-pill" type="button" data-tutor-type="interactive" aria-pressed="false">Interactive Practice</button>
+        </div>
+        <div class="pill-group" id="tutor-month-pills" role="group" aria-label="Filter by month">
+          <span class="pill-label">Month:</span>
+          <button class="filter-pill active" type="button" data-tutor-month="0" aria-pressed="true">All</button>
+          <button class="filter-pill" type="button" data-tutor-month="1" aria-pressed="false">M1</button>
+          <button class="filter-pill" type="button" data-tutor-month="2" aria-pressed="false">M2</button>
+          <button class="filter-pill" type="button" data-tutor-month="3" aria-pressed="false">M3</button>
+          <button class="filter-pill" type="button" data-tutor-month="4" aria-pressed="false">M4</button>
+          <button class="filter-pill" type="button" data-tutor-month="5" aria-pressed="false">M5</button>
+          <button class="filter-pill" type="button" data-tutor-month="6" aria-pressed="false">M6</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="tutors-grid" class="tutor-grid"></div>
+  </section>
 </main>
 
 <div class="toast-wrap" id="toast-wrap" aria-live="polite" aria-atomic="false"></div>
@@ -1514,9 +1850,12 @@ DASHBOARD_HTML = r"""<!DOCTYPE html>
   };
 
   let STATE = null;
+  let TUTORS = null;
   let selectedMonth = 1;
   let statusFilter = "all";
   let categoryFilter = "all";
+  let tutorTypeFilter = "all";
+  let tutorMonthFilter = 0;
   let collapsedWeeks = new Set();
   let openNoteEditors = new Set();
   let lastExportPath = "";
@@ -1535,6 +1874,12 @@ DASHBOARD_HTML = r"""<!DOCTYPE html>
     }[c]));
   }
 
+  function formatInlineText(s) {
+    // Strictly escape HTML FIRST so backtick formatting carries zero XSS risk.
+    const escaped = escapeHtml(s);
+    return escaped.replace(/`([^`\n]+)`/g, '<code class="inline-code">$1</code>');
+  }
+
   function safeHttpUrl(raw) {
     try {
       const parsed = new URL(raw);
@@ -1546,6 +1891,26 @@ DASHBOARD_HTML = r"""<!DOCTYPE html>
   }
 
   const EXT_ICON = '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>';
+  const PLAY_ICON = '<svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="6 4 20 12 6 20 6 4"/></svg>';
+  const GLOBE_ICON = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>';
+  const CODE_ICON = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>';
+
+  function isVideoResource(href, label) {
+    try {
+      const host = new URL(href).hostname.toLowerCase();
+      if (host.includes("youtube.com") || host.includes("youtu.be") || host.includes("vimeo.com")) {
+        return true;
+      }
+    } catch (_) {}
+    return /^(video|playlist|watch)\s*:/i.test(String(label || "").trim());
+  }
+
+  function buildResourceLinkHtml(href, label) {
+    const isVid = isVideoResource(href, label);
+    const cls = isVid ? "res-link res-video" : "res-link";
+    const leadIcon = isVid ? PLAY_ICON : GLOBE_ICON;
+    return `<a class="${cls}" href="${escapeHtml(href)}" target="_blank" rel="noopener noreferrer" title="${escapeHtml(href)}">${leadIcon}<span class="res-link-text">${escapeHtml(label)}</span>${EXT_ICON}</a>`;
+  }
 
   function trimTrailingPunct(url) {
     let out = url;
@@ -1571,7 +1936,7 @@ DASHBOARD_HTML = r"""<!DOCTYPE html>
       const label = parenMatch[1].trim();
       const href = safeHttpUrl(trimTrailingPunct(parenMatch[2].trim()));
       if (href) {
-        return `<a class="res-link" href="${escapeHtml(href)}" target="_blank" rel="noopener noreferrer" title="${escapeHtml(href)}"><span class="res-link-text">${escapeHtml(label)}</span>${EXT_ICON}</a>`;
+        return buildResourceLinkHtml(href, label);
       }
     }
 
@@ -1594,7 +1959,7 @@ DASHBOARD_HTML = r"""<!DOCTYPE html>
           foundValid = true;
           let shortLabel = cleaned.replace(/^https?:\/\/(www\.)?/, "").replace(/\/$/, "");
           if (shortLabel.length > 42) shortLabel = shortLabel.slice(0, 39) + "…";
-          html += `<a class="res-link" href="${escapeHtml(href)}" target="_blank" rel="noopener noreferrer" title="${escapeHtml(href)}"><span class="res-link-text">${escapeHtml(shortLabel)}</span>${EXT_ICON}</a>`;
+          html += buildResourceLinkHtml(href, shortLabel);
         } else {
           html += escapeHtml(rawCandidate);
         }
@@ -2030,7 +2395,7 @@ DASHBOARD_HTML = r"""<!DOCTYPE html>
     const notePreview = (!compact && t.notes && !isEditing)
       ? `<button type="button" class="note-preview" data-toggle-note="${escapeHtml(editorKey)}" data-task-id="${escapeHtml(t.id)}" title="Click to edit note">
            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
-           <span>${escapeHtml(t.notes)}</span>
+           <span>${formatInlineText(t.notes)}</span>
          </button>`
       : "";
     const noteEditor = (!compact && isEditing)
@@ -2062,7 +2427,7 @@ DASHBOARD_HTML = r"""<!DOCTYPE html>
             ${st === "skipped" ? '<span class="badge status-skipped">Skipped</span>' : ""}
             ${!compact && t.updated_at ? `<span class="badge" title="${escapeHtml(t.updated_at)}">${escapeHtml(formatRelativeTime(t.updated_at))}</span>` : ""}
           </div>
-          ${t.deliverable ? `<div class="task-detail"><strong>Deliverable:</strong> ${escapeHtml(t.deliverable)}</div>` : ""}
+          ${t.deliverable ? `<div class="task-detail"><strong>Deliverable:</strong> ${formatInlineText(t.deliverable)}</div>` : ""}
           ${resourcesHtml}
           ${notePreview}
           ${noteEditor}
@@ -2116,7 +2481,7 @@ DASHBOARD_HTML = r"""<!DOCTYPE html>
                   <span class="week-num-badge mono">W${String(week.week).padStart(2, "0")} · M${month.month}</span>
                   <h3>${escapeHtml(week.title)}</h3>
                 </div>
-                <p class="week-goal">${escapeHtml(week.goal)}</p>
+                <p class="week-goal">${formatInlineText(week.goal)}</p>
               </div>
               <div class="week-head-right">
                 <div class="week-progress-mini">
@@ -2211,15 +2576,157 @@ DASHBOARD_HTML = r"""<!DOCTYPE html>
   function switchView(view) {
     currentView = view;
     const isRoadmap = view === "roadmap";
+    const isSchedule = view === "schedule";
+    const isTutors = view === "tutors";
     document.getElementById("view-roadmap").classList.toggle("hidden", !isRoadmap);
-    document.getElementById("view-schedule").classList.toggle("hidden", isRoadmap);
-    const tRoad = document.getElementById("tab-roadmap");
-    const tSched = document.getElementById("tab-schedule");
-    tRoad.classList.toggle("active", isRoadmap);
-    tRoad.setAttribute("aria-selected", String(isRoadmap));
-    tSched.classList.toggle("active", !isRoadmap);
-    tSched.setAttribute("aria-selected", String(!isRoadmap));
-    if (!isRoadmap) loadSchedule();
+    document.getElementById("view-schedule").classList.toggle("hidden", !isSchedule);
+    document.getElementById("view-tutors").classList.toggle("hidden", !isTutors);
+    const tabs = [
+      ["tab-roadmap", isRoadmap],
+      ["tab-schedule", isSchedule],
+      ["tab-tutors", isTutors],
+    ];
+    for (const [id, active] of tabs) {
+      const el = document.getElementById(id);
+      if (!el) continue;
+      el.classList.toggle("active", active);
+      el.setAttribute("aria-selected", String(active));
+    }
+    if (isSchedule) loadSchedule();
+    if (isTutors && !TUTORS) loadTutors();
+  }
+
+  // ---------- Tutors & Docs Hub ----------
+  async function loadTutors() {
+    const grid = document.getElementById("tutors-grid");
+    grid.innerHTML = `<div class="card empty-state" style="grid-column:1/-1;"><p>Loading curated tutors &amp; official docs…</p></div>`;
+    try {
+      TUTORS = await apiFetch("/api/tutors");
+      hideErrorBanner();
+      if (TUTORS.description) {
+        document.getElementById("tutors-desc").textContent = TUTORS.description;
+      }
+      renderTutorsStats();
+      renderTutors();
+    } catch (err) {
+      showErrorBanner(`Failed to load tutors directory: ${err.message}`);
+      grid.innerHTML = `<div class="card empty-state" style="grid-column:1/-1;"><h3>Could not load tutors</h3><p>${escapeHtml(err.message)}</p></div>`;
+    }
+  }
+
+  function renderTutorsStats() {
+    const items = (TUTORS && Array.isArray(TUTORS.items)) ? TUTORS.items : [];
+    const videos = items.filter((x) => x.type === "video").length;
+    const websites = items.filter((x) => x.type === "website").length;
+    const interactive = items.filter((x) => x.type === "interactive").length;
+    document.getElementById("tutors-stats").innerHTML = `
+      <div class="tutor-mini-stat"><span class="stat-label">Total Resources</span><span class="num">${items.length}</span></div>
+      <div class="tutor-mini-stat"><span class="stat-label">Video Tutors</span><span class="num" style="color:var(--vid-text)">${videos}</span></div>
+      <div class="tutor-mini-stat"><span class="stat-label">Websites &amp; Docs</span><span class="num" style="color:var(--accent-text)">${websites}</span></div>
+      <div class="tutor-mini-stat"><span class="stat-label">Interactive</span><span class="num" style="color:var(--green-text)">${interactive}</span></div>
+    `;
+  }
+
+  function setTutorTypeFilter(val) {
+    tutorTypeFilter = val;
+    document.querySelectorAll("#tutor-type-pills .filter-pill").forEach((b) => {
+      const active = b.dataset.tutorType === val;
+      b.classList.toggle("active", active);
+      b.setAttribute("aria-pressed", String(active));
+    });
+    renderTutors();
+  }
+
+  function setTutorMonthFilter(val) {
+    tutorMonthFilter = Number(val) || 0;
+    document.querySelectorAll("#tutor-month-pills .filter-pill").forEach((b) => {
+      const active = Number(b.dataset.tutorMonth) === tutorMonthFilter;
+      b.classList.toggle("active", active);
+      b.setAttribute("aria-pressed", String(active));
+    });
+    renderTutors();
+  }
+
+  function renderTutors() {
+    if (!TUTORS) return;
+    const items = Array.isArray(TUTORS.items) ? TUTORS.items : [];
+    const searchEl = document.getElementById("tutor-search-input");
+    const q = searchEl ? searchEl.value.trim().toLowerCase() : "";
+    const clearBtn = document.getElementById("tutor-search-clear");
+    if (clearBtn) clearBtn.classList.toggle("hidden", !q);
+
+    const filtered = items.filter((item) => {
+      if (tutorTypeFilter !== "all" && item.type !== tutorTypeFilter) return false;
+      if (tutorMonthFilter !== 0 && !(Array.isArray(item.months) && item.months.includes(tutorMonthFilter))) return false;
+      if (!q) return true;
+      const hay = [
+        item.id, item.name, item.creator, item.type, item.level, item.best_for, item.cost,
+        ...(Array.isArray(item.topics) ? item.topics : []),
+      ].join(" ").toLowerCase();
+      return hay.includes(q);
+    });
+
+    document.getElementById("tutor-filter-summary").textContent =
+      `${filtered.length} resource${filtered.length === 1 ? "" : "s"} shown`;
+
+    const grid = document.getElementById("tutors-grid");
+    if (!items.length) {
+      grid.innerHTML = `<div class="card empty-state" style="grid-column:1/-1;"><h3>No tutors directory found</h3><p>Add curated entries to <code class="inline-code">configs/tutors.json</code> to populate this hub.</p></div>`;
+      return;
+    }
+    if (!filtered.length) {
+      grid.innerHTML = `<div class="card empty-state" style="grid-column:1/-1;"><h3>No matching resources</h3><p>Try clearing your search or picking another type or month.</p><button type="button" class="btn btn-sm" id="reset-tutor-filters">Reset filters</button></div>`;
+      const btn = document.getElementById("reset-tutor-filters");
+      if (btn) btn.addEventListener("click", () => {
+        document.getElementById("tutor-search-input").value = "";
+        setTutorTypeFilter("all");
+        setTutorMonthFilter(0);
+      });
+      return;
+    }
+
+    grid.innerHTML = filtered.map((item) => {
+      const t = item.type === "video" ? "video" : (item.type === "interactive" ? "interactive" : "website");
+      const typeLabel = t === "video" ? "Video Tutor" : (t === "interactive" ? "Interactive" : "Official Docs");
+      const typeIcon = t === "video" ? PLAY_ICON : (t === "interactive" ? CODE_ICON : GLOBE_ICON);
+      const ctaLabel = t === "video" ? "Watch Video / Channel" : (t === "interactive" ? "Start Practice" : "Open Website");
+      const ctaCls = `primary-${t}`;
+      const mainHref = safeHttpUrl(item.url);
+      const siteHref = safeHttpUrl(item.website_url);
+      const months = Array.isArray(item.months) ? item.months : [];
+      const topics = Array.isArray(item.topics) ? item.topics : [];
+
+      return `
+        <article class="tutor-card">
+          <div class="tutor-card-top">
+            <span class="type-badge ${t}">${typeIcon}<span>${typeLabel}</span></span>
+            <div style="display:flex;gap:5px;flex-wrap:wrap;">
+              ${item.level ? `<span class="badge">${escapeHtml(item.level)}</span>` : ""}
+              ${item.cost ? `<span class="badge status-done">${escapeHtml(item.cost)}</span>` : ""}
+            </div>
+          </div>
+          <div>
+            <h3>${escapeHtml(item.name)}</h3>
+            ${item.creator ? `<div class="tutor-creator">by ${escapeHtml(item.creator)}</div>` : ""}
+          </div>
+          ${item.best_for ? `<p class="tutor-best">${formatInlineText(item.best_for)}</p>` : ""}
+          ${months.length ? `<div class="tutor-meta-row">${months.map((m) => `<button type="button" class="month-jump-pill" data-tutor-jump-month="${Number(m)}" title="Open Month ${Number(m)} in Roadmap">M${Number(m)}</button>`).join("")}</div>` : ""}
+          ${topics.length ? `<div class="tutor-meta-row">${topics.slice(0, 6).map((tp) => `<span class="badge">${escapeHtml(tp)}</span>`).join("")}</div>` : ""}
+          <div class="tutor-actions">
+            ${mainHref ? `<a class="tutor-link-btn ${ctaCls}" href="${escapeHtml(mainHref)}" target="_blank" rel="noopener noreferrer">${typeIcon}<span>${ctaLabel}</span>${EXT_ICON}</a>` : ""}
+            ${siteHref && siteHref !== mainHref ? `<a class="tutor-link-btn" href="${escapeHtml(siteHref)}" target="_blank" rel="noopener noreferrer">${GLOBE_ICON}<span>Official Site</span>${EXT_ICON}</a>` : ""}
+          </div>
+        </article>
+      `;
+    }).join("");
+  }
+
+  function toggleShortcutsPopover(forceState) {
+    const pop = document.getElementById("shortcuts-popover");
+    const btn = document.getElementById("shortcuts-btn");
+    const shouldOpen = typeof forceState === "boolean" ? forceState : pop.classList.contains("hidden");
+    pop.classList.toggle("hidden", !shouldOpen);
+    btn.setAttribute("aria-expanded", String(shouldOpen));
   }
 
   // ---------- Mutations ----------
@@ -2267,28 +2774,30 @@ DASHBOARD_HTML = r"""<!DOCTYPE html>
     }
   }
 
-  async function exportRoadmap() {
-    const btn = document.getElementById("export-btn");
-    const lbl = document.getElementById("export-btn-label");
+  async function exportRoadmap(format = "markdown") {
+    const isCsv = format === "csv";
+    const btn = document.getElementById(isCsv ? "export-csv-btn" : "export-btn");
+    const lbl = document.getElementById(isCsv ? "export-csv-label" : "export-btn-label");
+    const defaultLabel = isCsv ? "Export CSV" : "Export MD";
     btn.disabled = true;
     lbl.textContent = "Exporting…";
     try {
       const data = await apiFetch("/api/export", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({}),
+        body: JSON.stringify({ format }),
       });
-      lastExportPath = data.output_path || "ROADMAP.md";
+      lastExportPath = data.output_path || (isCsv ? "ROADMAP.csv" : "ROADMAP.md");
       const ts = data.exported_at ? new Date(data.exported_at).toLocaleTimeString() : new Date().toLocaleTimeString();
-      document.getElementById("export-banner-text").textContent = `Exported ${lastExportPath} at ${ts}`;
+      document.getElementById("export-banner-text").textContent = `Exported ${lastExportPath} (${format.toUpperCase()}) at ${ts}`;
       document.getElementById("export-banner").classList.remove("hidden");
-      showToast(`Exported to ${lastExportPath}`);
+      showToast(`Exported ${format.toUpperCase()} to ${lastExportPath}`);
     } catch (err) {
       showErrorBanner(`Export failed: ${err.message}`);
       showToast(`Export failed: ${err.message}`, { error: true });
     } finally {
       btn.disabled = false;
-      lbl.textContent = "Export ROADMAP.md";
+      lbl.textContent = defaultLabel;
     }
   }
 
@@ -2350,11 +2859,39 @@ DASHBOARD_HTML = r"""<!DOCTYPE html>
 
     document.getElementById("tab-roadmap").addEventListener("click", () => switchView("roadmap"));
     document.getElementById("tab-schedule").addEventListener("click", () => switchView("schedule"));
-    document.getElementById("export-btn").addEventListener("click", exportRoadmap);
+    document.getElementById("tab-tutors").addEventListener("click", () => switchView("tutors"));
+    document.getElementById("export-btn").addEventListener("click", () => exportRoadmap("markdown"));
+    document.getElementById("export-csv-btn").addEventListener("click", () => exportRoadmap("csv"));
+    document.getElementById("shortcuts-btn").addEventListener("click", (e) => {
+      e.stopPropagation();
+      toggleShortcutsPopover();
+    });
+    document.getElementById("shortcuts-close").addEventListener("click", () => toggleShortcutsPopover(false));
+    document.addEventListener("click", (e) => {
+      const pop = document.getElementById("shortcuts-popover");
+      const btn = document.getElementById("shortcuts-btn");
+      if (!pop.classList.contains("hidden") && !pop.contains(e.target) && !btn.contains(e.target)) {
+        toggleShortcutsPopover(false);
+      }
+    });
     document.getElementById("sched-generate-btn").addEventListener("click", loadSchedule);
     document.getElementById("error-retry-btn").addEventListener("click", () => {
       if (currentView === "schedule") loadSchedule();
+      else if (currentView === "tutors") loadTutors();
       else refreshAll();
+    });
+    document.getElementById("tutor-search-input").addEventListener("input", renderTutors);
+    document.getElementById("tutor-search-clear").addEventListener("click", () => {
+      const input = document.getElementById("tutor-search-input");
+      input.value = "";
+      input.focus();
+      renderTutors();
+    });
+    document.querySelectorAll("#tutor-type-pills .filter-pill").forEach((b) => {
+      b.addEventListener("click", () => setTutorTypeFilter(b.dataset.tutorType));
+    });
+    document.querySelectorAll("#tutor-month-pills .filter-pill").forEach((b) => {
+      b.addEventListener("click", () => setTutorMonthFilter(b.dataset.tutorMonth));
     });
     document.getElementById("error-dismiss-btn").addEventListener("click", hideErrorBanner);
     document.getElementById("export-dismiss-btn").addEventListener("click", () => {
@@ -2423,6 +2960,16 @@ DASHBOARD_HTML = r"""<!DOCTYPE html>
         jumpToWeek(heatBtn.dataset.jumpWeek, heatBtn.dataset.jumpMonth);
         return;
       }
+      const tutorMonthJump = e.target.closest("[data-tutor-jump-month]");
+      if (tutorMonthJump) {
+        const m = Number(tutorMonthJump.dataset.tutorJumpMonth);
+        selectedMonth = m;
+        switchView("roadmap");
+        renderMonthGrid();
+        renderMilestoneBanner();
+        renderRoadmap();
+        return;
+      }
       const catBtn = e.target.closest("[data-cat-filter]");
       if (catBtn) {
         const next = categoryFilter === catBtn.dataset.catFilter ? "all" : catBtn.dataset.catFilter;
@@ -2483,13 +3030,34 @@ DASHBOARD_HTML = r"""<!DOCTYPE html>
         }
         return;
       }
-      // Global "/" shortcut to focus search
-      if (e.key === "/" && !e.ctrlKey && !e.metaKey && !e.altKey) {
-        const tag = (document.activeElement && document.activeElement.tagName) || "";
-        if (!["INPUT", "TEXTAREA", "SELECT"].includes(tag) && currentView === "roadmap") {
+      // Global keyboard shortcuts (disabled while typing inside inputs/selects)
+      if (e.key === "Escape") {
+        toggleShortcutsPopover(false);
+        return;
+      }
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+      const tag = (document.activeElement && document.activeElement.tagName) || "";
+      if (["INPUT", "TEXTAREA", "SELECT"].includes(tag)) return;
+
+      if (e.key === "/") {
+        if (currentView === "roadmap") {
           e.preventDefault();
           document.getElementById("search-input").focus();
+        } else if (currentView === "tutors") {
+          e.preventDefault();
+          document.getElementById("tutor-search-input").focus();
         }
+      } else if (e.key === "1") {
+        switchView("roadmap");
+      } else if (e.key === "2") {
+        switchView("schedule");
+      } else if (e.key === "3") {
+        switchView("tutors");
+      } else if (e.key === "t" || e.key === "T") {
+        const cur = document.documentElement.getAttribute("data-theme");
+        applyTheme(cur === "dark" ? "light" : "dark");
+      } else if (e.key === "?") {
+        toggleShortcutsPopover();
       }
     });
 
@@ -2512,6 +3080,8 @@ def _compute_streak_days(progress: dict[str, Any]) -> int:
             continue
         try:
             dt = datetime.fromisoformat(str(raw).replace("Z", "+00:00"))
+            if dt.tzinfo is not None:
+                dt = dt.astimezone()
             done_dates.add(dt.date())
         except ValueError:
             continue
@@ -2519,7 +3089,7 @@ def _compute_streak_days(progress: dict[str, Any]) -> int:
     if not done_dates:
         return 0
 
-    today = datetime.now(timezone.utc).date()
+    today = date.today()
     cursor = today if today in done_dates else (today - timedelta(days=1))
     if cursor not in done_dates:
         return 0
@@ -2728,7 +3298,56 @@ def _content_type_media(header_value: str | None) -> str:
     return header_value.split(";", 1)[0].strip().lower()
 
 
-def make_handler(engine: PlannerEngine, export_path: Path) -> type[BaseHTTPRequestHandler]:
+def _resolve_tutors_path(engine: PlannerEngine, explicit_path: Path | None = None) -> Path:
+    """Resolve the path to configs/tutors.json relative to roadmap or cwd."""
+    if explicit_path is not None:
+        return explicit_path
+    provider_path = getattr(engine.provider, "path", None)
+    if provider_path is not None:
+        candidate = Path(provider_path).parent / "tutors.json"
+        if candidate.exists():
+            return candidate
+    return Path("configs/tutors.json")
+
+
+def _load_tutors_payload(tutors_path: Path) -> dict[str, Any]:
+    """Load curated tutors & docs directory JSON cleanly."""
+    if not tutors_path.exists():
+        return {"version": "1.0.0", "description": "", "items": []}
+    try:
+        data = json.loads(tutors_path.read_text(encoding="utf-8"))
+    except (UnicodeDecodeError, json.JSONDecodeError) as exc:
+        raise ValueError(f"Malformed tutors directory JSON: {tutors_path.name}") from exc
+    if not isinstance(data, dict) or not isinstance(data.get("items", []), list):
+        raise ValueError(f"Invalid tutors directory schema in {tutors_path.name}")
+    return {
+        "version": str(data.get("version", "1.0.0")),
+        "description": str(data.get("description", "")),
+        "items": list(data.get("items", [])),
+    }
+
+
+def _write_atomic_text(path: Path, content: str) -> None:
+    """Write UTF-8 text atomically using temp file + fsync + os.replace."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    fd, tmp_name = tempfile.mkstemp(prefix=f".{path.name}.", suffix=".tmp", dir=str(path.parent))
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8", newline="") as handle:
+            handle.write(content)
+            handle.flush()
+            os.fsync(handle.fileno())
+        os.replace(tmp_name, path)
+    except Exception:
+        if os.path.exists(tmp_name):
+            os.unlink(tmp_name)
+        raise
+
+
+def make_handler(
+    engine: PlannerEngine,
+    export_path: Path,
+    tutors_path: Path | None = None,
+) -> type[BaseHTTPRequestHandler]:
     """Create an HTTP request handler bound to a PlannerEngine instance."""
 
     class DashboardHandler(BaseHTTPRequestHandler):
@@ -2752,6 +3371,30 @@ def make_handler(engine: PlannerEngine, export_path: Path) -> type[BaseHTTPReque
                     payload = build_state_payload(engine, daily_hours=hours)
                     self._send_json(HTTPStatus.OK, payload)
                     return
+
+                if parsed.path == "/api/tutors":
+                    resolved = _resolve_tutors_path(engine, tutors_path)
+                    payload = _load_tutors_payload(resolved)
+                    self._send_json(HTTPStatus.OK, payload)
+                    return
+
+                if parsed.path == "/api/export":
+                    fmt = qs.get("format", ["csv"])[0].strip().lower()
+                    if fmt == "csv":
+                        csv_text = CsvReportExporter().export(
+                            engine.plan,
+                            engine.get_progress(),
+                            engine.get_summary(),
+                        )
+                        self._send(
+                            HTTPStatus.OK,
+                            csv_text.encode("utf-8"),
+                            "text/csv; charset=utf-8",
+                            cache_control="no-store",
+                            extra_headers={"Content-Disposition": 'attachment; filename="aiml_roadmap.csv"'},
+                        )
+                        return
+                    raise ValueError("Unsupported export format for GET: expected 'csv'.")
 
                 if parsed.path == "/api/schedule":
                     start_str = qs.get("start", [date.today().isoformat()])[0]
@@ -2853,25 +3496,46 @@ def make_handler(engine: PlannerEngine, export_path: Path) -> type[BaseHTTPReque
                     raw = self._read_body()
                     if raw is None:
                         return
+                    qs = parse_qs(parsed.query)
+                    export_format = qs.get("format", ["markdown"])[0].strip().lower()
                     # Preserve backwards compatibility for empty / "{}" POST without explicit header.
                     stripped = raw.strip()
                     if stripped and stripped != b"{}":
                         media_type = _content_type_media(self.headers.get("Content-Type"))
                         if media_type != "application/json":
+                            self.close_connection = True
                             self._send_json(
                                 HTTPStatus.UNSUPPORTED_MEDIA_TYPE,
                                 {"error": "Content-Type must be application/json."},
+                                close_conn=True,
                             )
                             return
-                        self._parse_json_object(stripped)
+                        body_obj = self._parse_json_object(stripped)
+                        if body_obj.get("format") is not None:
+                            export_format = str(body_obj["format"]).strip().lower()
 
-                    engine.export_report(export_path)
+                    if export_format not in ("markdown", "csv"):
+                        raise ValueError("Invalid format: must be 'markdown' or 'csv'.")
+
+                    if export_format == "csv":
+                        target_path = export_path.with_suffix(".csv")
+                        rendered_csv = CsvReportExporter().export(
+                            engine.plan,
+                            engine.get_progress(),
+                            engine.get_summary(),
+                        )
+                        _write_atomic_text(target_path, rendered_csv)
+                    else:
+                        target_path = export_path
+                        engine.export_report(target_path)
+
                     exported_at = datetime.now(timezone.utc).replace(microsecond=0).isoformat()
-                    size = export_path.stat().st_size if export_path.exists() else 0
+                    size = target_path.stat().st_size if target_path.exists() else 0
                     self._send_json(
                         HTTPStatus.OK,
                         {
-                            "output_path": str(export_path),
+                            "output_path": str(target_path),
+                            "format": export_format,
                             "exported_at": exported_at,
                             "bytes": size,
                         },
@@ -2958,6 +3622,7 @@ def make_handler(engine: PlannerEngine, export_path: Path) -> type[BaseHTTPReque
             content_type: str,
             cache_control: str = "no-store",
             close_conn: bool = False,
+            extra_headers: dict[str, str] | None = None,
         ) -> None:
             self.send_response(status)
             self.send_header("Content-Type", content_type)
@@ -2967,6 +3632,9 @@ def make_handler(engine: PlannerEngine, export_path: Path) -> type[BaseHTTPReque
             self.send_header("Referrer-Policy", "no-referrer")
             self.send_header("Content-Security-Policy", SECURITY_CSP)
             self.send_header("Cache-Control", cache_control)
+            if extra_headers:
+                for k, v in extra_headers.items():
+                    self.send_header(k, v)
             if close_conn:
                 self.send_header("Connection", "close")
             self.end_headers()
@@ -2980,9 +3648,11 @@ def create_server(
     host: str = "127.0.0.1",
     port: int = 8765,
     export_path: str | Path = "ROADMAP.md",
+    tutors_path: str | Path | None = None,
 ) -> ThreadingHTTPServer:
     """Instantiate the local dashboard HTTP server."""
-    handler = make_handler(engine, Path(export_path))
+    resolved_tutors = Path(tutors_path) if tutors_path is not None else None
+    handler = make_handler(engine, Path(export_path), tutors_path=resolved_tutors)
     server = ThreadingHTTPServer((host, port), handler)
     server.daemon_threads = True
     return server

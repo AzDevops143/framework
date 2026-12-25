@@ -120,7 +120,7 @@ class MarkdownReportExporter(ReportExporter):
             [
                 "---",
                 "",
-                "*Generated automatically by `aiml-planner`. Run `python planner.py export --out ROADMAP.md` after updating progress.*",
+                "*Generated automatically by `aiml-planner`. Curated video tutors & official docs live in `configs/tutors.json`. Run `python planner.py export --out ROADMAP.md` after updating progress.*",
                 "",
             ]
         )

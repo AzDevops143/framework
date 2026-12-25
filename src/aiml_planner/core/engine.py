@@ -109,7 +109,7 @@ class PlannerEngine:
         """Count consecutive study days with at least one completed task.
 
         A streak remains alive if the latest completion was today or yesterday
-        (UTC calendar dates).
+        in the user's local calendar timezone (consistent with estimate_finish_date).
         """
         entries = progress if progress is not None else self.storage.load_progress()
         done_dates: set[date] = set()
@@ -118,12 +118,12 @@ class PlannerEngine:
                 continue
             parsed = _parse_iso_datetime(entry.updated_at)
             if parsed is not None:
-                done_dates.add(parsed.date())
+                done_dates.add(parsed.astimezone().date())
 
         if not done_dates:
             return 0
 
-        reference = as_of or datetime.now(timezone.utc).date()
+        reference = as_of or date.today()
         if reference in done_dates:
             cursor = reference
         elif (reference - timedelta(days=1)) in done_dates:

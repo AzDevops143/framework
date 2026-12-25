@@ -1,6 +1,6 @@
 {
   "name": "6-Month AI/ML Job Preparation Roadmap",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "description": "A structured 24-week (12 hrs/week, 288 hrs total) beginner-to-job-ready curriculum covering Python engineering, SQL, math in NumPy, classical ML, PyTorch deep learning, NLP/Transformers, structured LLMs, RAG + automated evals, FastAPI/Docker, MLOps, DSA, ML system design, and interview readiness.",
   "target_role": "Junior AI/ML Engineer / Applied AI & NLP Engineer",
   "duration_months": 6,
@@ -24,9 +24,14 @@
               "deliverable": "Done when: a working .venv (or uv venv) runs `python --version` cleanly, VS Code selects that interpreter, `.gitignore` excludes `.venv/` and `__pycache__/`, and your initial repo commit is pushed to GitHub.",
               "resources": [
                 "Python venv Documentation (https://docs.python.org/3/library/venv.html)",
-                "GitHub Get Started Guide (https://docs.github.com/en/get-started)"
+                "GitHub Get Started Guide (https://docs.github.com/en/get-started)",
+                "Video: Corey Schafer — Python, Git & venv (https://www.youtube.com/@coreyms)"
               ],
-              "tags": ["setup", "git", "python"]
+              "tags": [
+                "setup",
+                "git",
+                "python"
+              ]
             },
             {
               "id": "W01-T2",
@@ -36,9 +41,13 @@
               "deliverable": "Done when: 10 beginner exercises covering dicts, sets, slicing, and list/dict comprehensions all pass locally (e.g., word-frequency counter, deduplication preserving order, nested dict lookup).",
               "resources": [
                 "Official Python Tutorial (https://docs.python.org/3/tutorial/)",
-                "Exercism Python Track (https://exercism.org/tracks/python)"
+                "Exercism Python Track (https://exercism.org/tracks/python)",
+                "Video: Corey Schafer — Core Python Tutorials (https://www.youtube.com/@coreyms)"
               ],
-              "tags": ["python", "fundamentals"]
+              "tags": [
+                "python",
+                "fundamentals"
+              ]
             },
             {
               "id": "W01-T3",
@@ -49,9 +58,14 @@
               "resources": [
                 "Real Python: Working with Files (https://realpython.com/working-with-files-in-python/)",
                 "Python csv Module Docs (https://docs.python.org/3/library/csv.html)",
-                "Python json Module Docs (https://docs.python.org/3/library/json.html)"
+                "Python json Module Docs (https://docs.python.org/3/library/json.html)",
+                "Video: freeCodeCamp — Python Full Course (https://www.youtube.com/@freecodecamp)"
               ],
-              "tags": ["python", "io", "error-handling"]
+              "tags": [
+                "python",
+                "io",
+                "error-handling"
+              ]
             },
             {
               "id": "W01-T4",
@@ -61,9 +75,14 @@
               "deliverable": "Done when: you complete the first 4 branching levels on Learn Git Branching, open a feature branch + PR on GitHub for your CSV script, squash-merge it, and write a 5-bullet Week 1 takeaway note.",
               "resources": [
                 "Learn Git Branching (https://learngitbranching.js.org/)",
-                "GitHub Pull Requests Docs (https://docs.github.com/en/pull-requests)"
+                "GitHub Pull Requests Docs (https://docs.github.com/en/pull-requests)",
+                "Video: TechWorld with Nana — Git & GitHub (https://www.youtube.com/@TechWorldwithNana)"
               ],
-              "tags": ["git", "review", "workflow"]
+              "tags": [
+                "git",
+                "review",
+                "workflow"
+              ]
             }
           ]
         },
@@ -81,9 +100,14 @@
               "resources": [
                 "Real Python: OOP in Python 3 (https://realpython.com/python3-object-oriented-programming/)",
                 "Python dataclasses Docs (https://docs.python.org/3/library/dataclasses.html)",
-                "Python abc Module Docs (https://docs.python.org/3/library/abc.html)"
+                "Python abc Module Docs (https://docs.python.org/3/library/abc.html)",
+                "Video: Corey Schafer — Python OOP Series (https://www.youtube.com/@coreyms)"
               ],
-              "tags": ["oop", "architecture", "python"]
+              "tags": [
+                "oop",
+                "architecture",
+                "python"
+              ]
             },
             {
               "id": "W02-T2",
@@ -94,9 +118,14 @@
               "resources": [
                 "Python typing Docs (https://docs.python.org/3/library/typing.html)",
                 "Python argparse Tutorial (https://docs.python.org/3/howto/argparse.html)",
-                "Ruff Documentation (https://docs.astral.sh/ruff/)"
+                "Ruff Documentation (https://docs.astral.sh/ruff/)",
+                "Video: Corey Schafer — Logging & argparse (https://www.youtube.com/@coreyms)"
               ],
-              "tags": ["python", "cli", "linting"]
+              "tags": [
+                "python",
+                "cli",
+                "linting"
+              ]
             },
             {
               "id": "W02-T3",
@@ -106,9 +135,13 @@
               "deliverable": "Done when: 8+ tests cover happy paths, empty CSVs, missing columns, and invalid JSON using `tmp_path` or `TemporaryDirectory`, and all tests pass in one command.",
               "resources": [
                 "pytest Getting Started (https://docs.pytest.org/en/stable/getting-started.html)",
-                "Python unittest Docs (https://docs.python.org/3/library/unittest.html)"
+                "Python unittest Docs (https://docs.python.org/3/library/unittest.html)",
+                "Video: Corey Schafer — Python Unit Testing (https://www.youtube.com/@coreyms)"
               ],
-              "tags": ["testing", "pytest"]
+              "tags": [
+                "testing",
+                "pytest"
+              ]
             },
             {
               "id": "W02-T4",
@@ -118,9 +151,14 @@
               "deliverable": "Done when: after reading `src/aiml_planner/core/engine.py` and `core/interfaces.py`, you write a 1-page Markdown note explaining Inversion of Control and diagramming how a custom plugin swaps in without editing `PlannerEngine`.",
               "resources": [
                 "Real Python: SOLID Principles (https://realpython.com/solid-principles-python/)",
-                "Python typing Protocols Docs (https://docs.python.org/3/library/typing.html#typing.Protocol)"
+                "Python typing Protocols Docs (https://docs.python.org/3/library/typing.html#typing.Protocol)",
+                "Video: Corey Schafer — Clean Python Architecture (https://www.youtube.com/@coreyms)"
               ],
-              "tags": ["architecture", "review", "design-patterns"]
+              "tags": [
+                "architecture",
+                "review",
+                "design-patterns"
+              ]
             }
           ]
         },
@@ -137,9 +175,13 @@
               "deliverable": "Done when: a notebook replaces 3 nested Python loops (distance matrix, normalization, conditional masking) with vectorized NumPy, verifies matching outputs with `np.allclose`, and prints speedup timings.",
               "resources": [
                 "NumPy Quickstart (https://numpy.org/doc/stable/user/quickstart.html)",
-                "NumPy Absolute Beginners (https://numpy.org/doc/stable/user/absolute_beginners.html)"
+                "NumPy Absolute Beginners (https://numpy.org/doc/stable/user/absolute_beginners.html)",
+                "Video: CampusX — NumPy & Vectorization (https://www.youtube.com/@campusx-official)"
               ],
-              "tags": ["numpy", "vectorization"]
+              "tags": [
+                "numpy",
+                "vectorization"
+              ]
             },
             {
               "id": "W03-T2",
@@ -149,9 +191,13 @@
               "deliverable": "Done when: a reproducible script cleans a real messy Kaggle CSV (handling nulls, dtypes, duplicates, outliers), performs 5 `groupby`/merge aggregations, and exports a clean Parquet or CSV artifact.",
               "resources": [
                 "Kaggle Learn: Pandas (https://www.kaggle.com/learn/pandas)",
-                "Pandas User Guide (https://pandas.pydata.org/docs/user_guide/index.html)"
+                "Pandas User Guide (https://pandas.pydata.org/docs/user_guide/index.html)",
+                "Video: Corey Schafer — Pandas Tutorial Series (https://www.youtube.com/@coreyms)"
               ],
-              "tags": ["pandas", "data-cleaning"]
+              "tags": [
+                "pandas",
+                "data-cleaning"
+              ]
             },
             {
               "id": "W03-T3",
@@ -161,9 +207,13 @@
               "deliverable": "Done when: 5 labeled, colorblind-friendly plots (histogram, boxplot, categorical bar chart, scatter with hue, correlation heatmap) are saved at 150 DPI under `reports/figures/`.",
               "resources": [
                 "Kaggle Learn: Data Visualization (https://www.kaggle.com/learn/data-visualization)",
-                "Seaborn Tutorials (https://seaborn.pydata.org/tutorial.html)"
+                "Seaborn Tutorials (https://seaborn.pydata.org/tutorial.html)",
+                "Video: freeCodeCamp — Data Visualization (https://www.youtube.com/@freecodecamp)"
               ],
-              "tags": ["visualization", "eda"]
+              "tags": [
+                "visualization",
+                "eda"
+              ]
             },
             {
               "id": "W03-T4",
@@ -173,9 +223,14 @@
               "deliverable": "Done when: you write 3 actionable, quantified data findings plus 2 data-quality risks in Markdown and finish SQLBolt Lessons 1–6.",
               "resources": [
                 "SQLBolt Interactive SQL (https://sqlbolt.com/)",
-                "Matplotlib Tutorials (https://matplotlib.org/stable/tutorials/index.html)"
+                "Matplotlib Tutorials (https://matplotlib.org/stable/tutorials/index.html)",
+                "Video: freeCodeCamp — SQL Basics for Beginners (https://www.youtube.com/@freecodecamp)"
               ],
-              "tags": ["eda", "sql", "review"]
+              "tags": [
+                "eda",
+                "sql",
+                "review"
+              ]
             }
           ]
         },
@@ -193,9 +248,14 @@
               "resources": [
                 "SQLBolt Interactive SQL (https://sqlbolt.com/)",
                 "Mode SQL Tutorial (https://mode.com/sql-tutorial/)",
-                "Python sqlite3 Docs (https://docs.python.org/3/library/sqlite3.html)"
+                "Python sqlite3 Docs (https://docs.python.org/3/library/sqlite3.html)",
+                "Video: freeCodeCamp — SQL Full Course (https://www.youtube.com/@freecodecamp)"
               ],
-              "tags": ["sql", "sqlite", "analytics"]
+              "tags": [
+                "sql",
+                "sqlite",
+                "analytics"
+              ]
             },
             {
               "id": "W04-T2",
@@ -205,9 +265,14 @@
               "deliverable": "Done when: a standalone GitHub repo provides `python -m eda_cli --input data.csv --out report/`, outputs JSON stats + Markdown summary + PNG plots, has `src/` layout, type hints, `ruff` clean, and 6+ passing `pytest` tests.",
               "resources": [
                 "Kaggle Public Datasets (https://www.kaggle.com/datasets)",
-                "Make a README Guide (https://www.makeareadme.com/)"
+                "Make a README Guide (https://www.makeareadme.com/)",
+                "Video: CampusX — End-to-End Python Projects (https://www.youtube.com/@campusx-official)"
               ],
-              "tags": ["project", "portfolio", "cli"]
+              "tags": [
+                "project",
+                "portfolio",
+                "cli"
+              ]
             },
             {
               "id": "W04-T3",
@@ -216,9 +281,14 @@
               "category": "review",
               "deliverable": "Done when: Milestone 1 README includes problem statement, architecture tree, sample CLI output, embedded plot screenshots, and exact quickstart commands verified in a fresh clone; you post a concise summary note.",
               "resources": [
-                "GitHub About READMEs (https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/about-readmes)"
+                "GitHub About READMEs (https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/about-readmes)",
+                "Video: Corey Schafer — GitHub Portfolio Workflow (https://www.youtube.com/@coreyms)"
               ],
-              "tags": ["portfolio", "review", "documentation"]
+              "tags": [
+                "portfolio",
+                "review",
+                "documentation"
+              ]
             }
           ]
         }
@@ -243,9 +313,14 @@
               "deliverable": "Done when: a NumPy script implements L1/L2 norms and cosine similarity from scratch, asserts parity with `np.linalg.norm`, and ranks similarity across 5 mock document vectors in a matrix.",
               "resources": [
                 "3Blue1Brown: Linear Algebra (https://www.3blue1brown.com/topics/linear-algebra)",
-                "NumPy Linear Algebra Reference (https://numpy.org/doc/stable/reference/routines.linalg.html)"
+                "NumPy Linear Algebra Reference (https://numpy.org/doc/stable/reference/routines.linalg.html)",
+                "Video: 3Blue1Brown — Essence of Linear Algebra (https://www.youtube.com/@3blue1brown)"
               ],
-              "tags": ["math", "linear-algebra", "numpy"]
+              "tags": [
+                "math",
+                "linear-algebra",
+                "numpy"
+              ]
             },
             {
               "id": "W05-T2",
@@ -255,9 +330,13 @@
               "deliverable": "Done when: a notebook verifies matrix shape rules (including batched `@` ops), solves `Ax = b` with `np.linalg.solve`, and demonstrates why singular matrices fail inversion via condition number.",
               "resources": [
                 "3Blue1Brown: Linear Algebra (https://www.3blue1brown.com/topics/linear-algebra)",
-                "NumPy Linear Algebra Reference (https://numpy.org/doc/stable/reference/routines.linalg.html)"
+                "NumPy Linear Algebra Reference (https://numpy.org/doc/stable/reference/routines.linalg.html)",
+                "Video: 3Blue1Brown — Matrix Transformations (https://www.youtube.com/@3blue1brown)"
               ],
-              "tags": ["math", "linear-algebra"]
+              "tags": [
+                "math",
+                "linear-algebra"
+              ]
             },
             {
               "id": "W05-T3",
@@ -267,9 +346,14 @@
               "deliverable": "Done when: you center a 4D dataset (e.g., Iris), project it to 2D using `np.linalg.svd`, print explained variance ratio, verify reconstruction error, and plot the 2D scatter colored by class.",
               "resources": [
                 "3Blue1Brown: Linear Algebra (https://www.3blue1brown.com/topics/linear-algebra)",
-                "StatQuest Video Index (https://statquest.org/video-index/)"
+                "StatQuest Video Index (https://statquest.org/video-index/)",
+                "Video: StatQuest — PCA Explained Clearly (https://www.youtube.com/@statquest)"
               ],
-              "tags": ["math", "pca", "svd"]
+              "tags": [
+                "math",
+                "pca",
+                "svd"
+              ]
             }
           ]
         },
@@ -286,9 +370,13 @@
               "deliverable": "Done when: a script computes both analytical and finite-difference gradients for a 2-variable loss surface, asserts max error `< 1e-6`, and plots tangent lines + contour gradient arrows.",
               "resources": [
                 "3Blue1Brown: Calculus (https://www.3blue1brown.com/topics/calculus)",
-                "Dive into Deep Learning: Calculus (https://d2l.ai/)"
+                "Dive into Deep Learning: Calculus (https://d2l.ai/)",
+                "Video: 3Blue1Brown — Essence of Calculus (https://www.youtube.com/@3blue1brown)"
               ],
-              "tags": ["math", "calculus"]
+              "tags": [
+                "math",
+                "calculus"
+              ]
             },
             {
               "id": "W06-T2",
@@ -298,9 +386,14 @@
               "deliverable": "Done when: you derive gradients for a 2-neuron scalar graph on paper AND implement a tiny `Value` class with `.backward()` that reproduces exact numerical gradients.",
               "resources": [
                 "Andrej Karpathy: micrograd (https://github.com/karpathy/micrograd)",
-                "3Blue1Brown: Neural Networks (https://www.3blue1brown.com/topics/neural-networks)"
+                "3Blue1Brown: Neural Networks (https://www.3blue1brown.com/topics/neural-networks)",
+                "Video: Andrej Karpathy — micrograd / Backprop (https://www.youtube.com/@AndrejKarpathy)"
               ],
-              "tags": ["math", "backprop", "autograd"]
+              "tags": [
+                "math",
+                "backprop",
+                "autograd"
+              ]
             },
             {
               "id": "W06-T3",
@@ -310,9 +403,13 @@
               "deliverable": "Done when: a single 3-panel plot compares too-small, well-tuned, and diverging learning rates on quadratic/Rosenbrock loss with exact iteration counts and final loss logged.",
               "resources": [
                 "StatQuest Video Index (https://statquest.org/video-index/)",
-                "Google ML Crash Course (https://developers.google.com/machine-learning/crash-course)"
+                "Google ML Crash Course (https://developers.google.com/machine-learning/crash-course)",
+                "Video: StatQuest — Gradient Descent (https://www.youtube.com/@statquest)"
               ],
-              "tags": ["optimization", "numpy"]
+              "tags": [
+                "optimization",
+                "numpy"
+              ]
             }
           ]
         },
@@ -329,9 +426,13 @@
               "deliverable": "Done when: you simulate Normal, Binomial, Poisson, and Exponential samples (`n=10,000`), overlay theoretical PDFs/PMFs, and verify the Central Limit Theorem with sample-mean histograms.",
               "resources": [
                 "StatQuest Video Index (https://statquest.org/video-index/)",
-                "SciPy Stats Tutorial (https://docs.scipy.org/doc/scipy/tutorial/stats.html)"
+                "SciPy Stats Tutorial (https://docs.scipy.org/doc/scipy/tutorial/stats.html)",
+                "Video: StatQuest — Statistics Fundamentals (https://www.youtube.com/@statquest)"
               ],
-              "tags": ["statistics", "probability"]
+              "tags": [
+                "statistics",
+                "probability"
+              ]
             },
             {
               "id": "W07-T2",
@@ -341,9 +442,14 @@
               "deliverable": "Done when: a pure-Python Naive Bayes spam probability calculator outputs posterior probabilities with Laplace smoothing and handles unseen tokens cleanly in 4 unit tests.",
               "resources": [
                 "3Blue1Brown: Probability (https://www.3blue1brown.com/topics/probability)",
-                "StatQuest Video Index (https://statquest.org/video-index/)"
+                "StatQuest Video Index (https://statquest.org/video-index/)",
+                "Video: 3Blue1Brown — Bayes Theorem (https://www.youtube.com/@3blue1brown)"
               ],
-              "tags": ["probability", "bayes", "mle"]
+              "tags": [
+                "probability",
+                "bayes",
+                "mle"
+              ]
             },
             {
               "id": "W07-T3",
@@ -353,9 +459,13 @@
               "deliverable": "Done when: an A/B test notebook computes required sample size, runs a two-proportion z-test / Welch t-test in `scipy.stats`, plots 95% CIs, and writes a clear ship/no-ship memo.",
               "resources": [
                 "SciPy Stats Tutorial (https://docs.scipy.org/doc/scipy/tutorial/stats.html)",
-                "StatQuest Video Index (https://statquest.org/video-index/)"
+                "StatQuest Video Index (https://statquest.org/video-index/)",
+                "Video: StatQuest — Hypothesis Testing & p-values (https://www.youtube.com/@statquest)"
               ],
-              "tags": ["statistics", "ab-testing"]
+              "tags": [
+                "statistics",
+                "ab-testing"
+              ]
             }
           ]
         },
@@ -372,9 +482,14 @@
               "deliverable": "Done when: `LinearRegressionScratch` exposes `.fit()`, `.predict()`, MSE/loss history, optional Ridge penalty, 5 unit tests, and matches `sklearn.linear_model.LinearRegression` within `1e-2` R2.",
               "resources": [
                 "NumPy Reference Documentation (https://numpy.org/doc/stable/reference/index.html)",
-                "scikit-learn Linear Models (https://scikit-learn.org/stable/modules/linear_model.html)"
+                "scikit-learn Linear Models (https://scikit-learn.org/stable/modules/linear_model.html)",
+                "Video: CampusX — Linear Regression from Scratch (https://www.youtube.com/@campusx-official)"
               ],
-              "tags": ["project", "math", "numpy"]
+              "tags": [
+                "project",
+                "math",
+                "numpy"
+              ]
             },
             {
               "id": "W08-T2",
@@ -384,9 +499,14 @@
               "deliverable": "Done when: `LogisticRegressionScratch` uses clipped log-loss to avoid NaNs, prints training loss curve, plots decision boundary on a 2D dataset, and lands within 1% accuracy/ROC-AUC of scikit-learn.",
               "resources": [
                 "StatQuest Video Index (https://statquest.org/video-index/)",
-                "scikit-learn LogisticRegression Docs (https://scikit-learn.org/stable/modules/generated/sklearn.linear_model.LogisticRegression.html)"
+                "scikit-learn LogisticRegression Docs (https://scikit-learn.org/stable/modules/generated/sklearn.linear_model.LogisticRegression.html)",
+                "Video: StatQuest — Logistic Regression (https://www.youtube.com/@statquest)"
               ],
-              "tags": ["project", "math", "classification"]
+              "tags": [
+                "project",
+                "math",
+                "classification"
+              ]
             },
             {
               "id": "W08-T3",
@@ -396,9 +516,14 @@
               "deliverable": "Done when: a Markdown Q&A sheet answers 15 common questions (dot vs cosine similarity, eigenvalues/PCA, vanishing gradients, Bayes, p-value fallacy, L1 vs L2 geometry, MLE vs MAP) in 3–5 crisp lines each.",
               "resources": [
                 "Google ML Crash Course (https://developers.google.com/machine-learning/crash-course)",
-                "AI Engineer Roadmap (https://roadmap.sh/ai-engineer)"
+                "AI Engineer Roadmap (https://roadmap.sh/ai-engineer)",
+                "Video: StatQuest — ML Math & Stats Review (https://www.youtube.com/@statquest)"
               ],
-              "tags": ["interview", "review", "math"]
+              "tags": [
+                "interview",
+                "review",
+                "math"
+              ]
             }
           ]
         }
@@ -423,9 +548,14 @@
               "deliverable": "Done when: a short reproducible demo intentionally triggers target/scaler leakage, measures the fake score jump, fixes it with a `Pipeline`, and documents 5 leakage traps to check on every project.",
               "resources": [
                 "scikit-learn Common Pitfalls (https://scikit-learn.org/stable/common_pitfalls.html)",
-                "Google ML Crash Course (https://developers.google.com/machine-learning/crash-course)"
+                "Google ML Crash Course (https://developers.google.com/machine-learning/crash-course)",
+                "Video: DataTalksClub — ML Zoomcamp (https://www.youtube.com/@DataTalksClub)"
               ],
-              "tags": ["ml", "best-practices", "leakage"]
+              "tags": [
+                "ml",
+                "best-practices",
+                "leakage"
+              ]
             },
             {
               "id": "W09-T2",
@@ -435,9 +565,13 @@
               "deliverable": "Done when: a clean `ColumnTransformer` + `Pipeline` handles numeric imputation/scaling and categorical one-hot encoding, establishes a `DummyClassifier`/`DummyRegressor` baseline, and evaluates 3 linear/KNN models.",
               "resources": [
                 "Kaggle Learn: Intro to ML (https://www.kaggle.com/learn/intro-to-machine-learning)",
-                "scikit-learn Pipelines & Composite Estimators (https://scikit-learn.org/stable/modules/compose.html)"
+                "scikit-learn Pipelines & Composite Estimators (https://scikit-learn.org/stable/modules/compose.html)",
+                "Video: CampusX — Machine Learning Playlist (https://www.youtube.com/@campusx-official)"
               ],
-              "tags": ["sklearn", "pipelines"]
+              "tags": [
+                "sklearn",
+                "pipelines"
+              ]
             },
             {
               "id": "W09-T3",
@@ -447,9 +581,13 @@
               "deliverable": "Done when: a reusable `metrics.py` module plots ROC + Precision-Recall curves, compares threshold tuning (`0.2` vs `0.5` vs `0.8`) on a 90/10 imbalanced dataset, and explains why accuracy misleads.",
               "resources": [
                 "scikit-learn Model Evaluation (https://scikit-learn.org/stable/modules/model_evaluation.html)",
-                "StatQuest Video Index (https://statquest.org/video-index/)"
+                "StatQuest Video Index (https://statquest.org/video-index/)",
+                "Video: StatQuest — ROC, AUC & Evaluation (https://www.youtube.com/@statquest)"
               ],
-              "tags": ["evaluation", "metrics"]
+              "tags": [
+                "evaluation",
+                "metrics"
+              ]
             }
           ]
         },
@@ -466,9 +604,14 @@
               "deliverable": "Done when: a validation-curve plot compares `max_depth` for Decision Tree vs Random Forest, reporting train/val gap and explaining bagging variance reduction in Markdown.",
               "resources": [
                 "scikit-learn Ensembles Guide (https://scikit-learn.org/stable/modules/ensemble.html)",
-                "StatQuest Video Index (https://statquest.org/video-index/)"
+                "StatQuest Video Index (https://statquest.org/video-index/)",
+                "Video: StatQuest — Decision Trees & Random Forests (https://www.youtube.com/@statquest)"
               ],
-              "tags": ["trees", "ensembles", "random-forest"]
+              "tags": [
+                "trees",
+                "ensembles",
+                "random-forest"
+              ]
             },
             {
               "id": "W10-T2",
@@ -479,9 +622,14 @@
               "resources": [
                 "Kaggle Learn: Intermediate ML (https://www.kaggle.com/learn/intermediate-machine-learning)",
                 "XGBoost Documentation (https://xgboost.readthedocs.io/en/stable/)",
-                "LightGBM Documentation (https://lightgbm.readthedocs.io/en/stable/)"
+                "LightGBM Documentation (https://lightgbm.readthedocs.io/en/stable/)",
+                "Video: StatQuest — XGBoost Explained (https://www.youtube.com/@statquest)"
               ],
-              "tags": ["xgboost", "lightgbm", "boosting"]
+              "tags": [
+                "xgboost",
+                "lightgbm",
+                "boosting"
+              ]
             },
             {
               "id": "W10-T3",
@@ -491,9 +639,13 @@
               "deliverable": "Done when: `StratifiedKFold(n_splits=5)` + `RandomizedSearchCV` (or Optuna) runs without leakage, logs all trial scores, and improves held-out CV mean over default params.",
               "resources": [
                 "scikit-learn Cross-Validation (https://scikit-learn.org/stable/modules/cross_validation.html)",
-                "scikit-learn Hyperparameter Tuning (https://scikit-learn.org/stable/modules/grid_search.html)"
+                "scikit-learn Hyperparameter Tuning (https://scikit-learn.org/stable/modules/grid_search.html)",
+                "Video: Krish Naik — Cross-Validation & Tuning (https://www.youtube.com/@krishnaik06)"
               ],
-              "tags": ["tuning", "validation"]
+              "tags": [
+                "tuning",
+                "validation"
+              ]
             }
           ]
         },
@@ -510,9 +662,13 @@
               "deliverable": "Done when: you create 5+ domain-driven features inside an ablation table showing before/after 5-fold CV score delta for each feature group (keeping only winners).",
               "resources": [
                 "Kaggle Learn: Feature Engineering (https://www.kaggle.com/learn/feature-engineering)",
-                "scikit-learn User Guide (https://scikit-learn.org/stable/user_guide.html)"
+                "scikit-learn User Guide (https://scikit-learn.org/stable/user_guide.html)",
+                "Video: CampusX — Feature Engineering (https://www.youtube.com/@campusx-official)"
               ],
-              "tags": ["features", "ablation"]
+              "tags": [
+                "features",
+                "ablation"
+              ]
             },
             {
               "id": "W11-T2",
@@ -522,9 +678,13 @@
               "deliverable": "Done when: you segment a customer dataset using K-Means (justifying `k` with both elbow inertia and silhouette score) and compare cluster profiles in a clean summary table.",
               "resources": [
                 "scikit-learn Clustering Guide (https://scikit-learn.org/stable/modules/clustering.html)",
-                "StatQuest Video Index (https://statquest.org/video-index/)"
+                "StatQuest Video Index (https://statquest.org/video-index/)",
+                "Video: StatQuest — K-Means & Clustering (https://www.youtube.com/@statquest)"
               ],
-              "tags": ["unsupervised", "clustering"]
+              "tags": [
+                "unsupervised",
+                "clustering"
+              ]
             },
             {
               "id": "W11-T3",
@@ -534,9 +694,13 @@
               "deliverable": "Done when: you generate a SHAP beeswarm global plot and 2 local waterfall plots (1 true positive, 1 false positive/negative) and write plain-English takeaways for a non-technical stakeholder.",
               "resources": [
                 "Kaggle Learn: ML Explainability (https://www.kaggle.com/learn/machine-learning-explainability)",
-                "SHAP Documentation (https://shap.readthedocs.io/en/latest/)"
+                "SHAP Documentation (https://shap.readthedocs.io/en/latest/)",
+                "Video: Krish Naik — Explainable AI & SHAP (https://www.youtube.com/@krishnaik06)"
               ],
-              "tags": ["shap", "explainability"]
+              "tags": [
+                "shap",
+                "explainability"
+              ]
             }
           ]
         },
@@ -553,21 +717,31 @@
               "deliverable": "Done when: running `train.py` saves a versioned model artifact (`.joblib`), `metrics.json`, ROC/PR/confusion matrix PNGs, and SHAP plot; `predict.py` scores a fresh sample CSV end-to-end with 5+ tests.",
               "resources": [
                 "Kaggle House Prices Dataset (https://www.kaggle.com/competitions/house-prices-advanced-regression-techniques)",
-                "DataTalksClub ML Zoomcamp (https://github.com/DataTalksClub/machine-learning-zoomcamp)"
+                "DataTalksClub ML Zoomcamp (https://github.com/DataTalksClub/machine-learning-zoomcamp)",
+                "Video: DataTalksClub — Tabular ML Projects (https://www.youtube.com/@DataTalksClub)"
               ],
-              "tags": ["project", "portfolio", "tabular-ml"]
+              "tags": [
+                "project",
+                "portfolio",
+                "tabular-ml"
+              ]
             },
             {
               "id": "W12-T2",
               "title": "Error analysis, calibration check & publication-grade Model Card / README",
               "hours": 2.5,
               "category": "review",
-              "deliverable": "Done when: README/Model Card reports baseline vs final CV & test scores, slice-based error analysis (top 3 failure segments), limitations, ethical risks, and reproducible commands.",
+              "deliverable": "Done when: README/Model Card reports baseline vs final CV & test scores, slice-based error analysis (top 3 failure segments), limitations, ethical risks, and reproducible commands. Bonus habit: keep SQL & Python sharp with 2 quick queries/problems every week from Month 3 onward.",
               "resources": [
                 "Google Model Cards (https://modelcards.withgoogle.com/about)",
-                "Hugging Face Model Cards Guide (https://huggingface.co/docs/hub/en/model-cards)"
+                "Hugging Face Model Cards Guide (https://huggingface.co/docs/hub/en/model-cards)",
+                "Video: Krish Naik — ML Project Documentation (https://www.youtube.com/@krishnaik06)"
               ],
-              "tags": ["documentation", "portfolio", "model-card"]
+              "tags": [
+                "documentation",
+                "portfolio",
+                "model-card"
+              ]
             },
             {
               "id": "W12-T3",
@@ -577,9 +751,13 @@
               "deliverable": "Done when: you record crisp 60-second spoken answers to 20 core questions (bias-variance, leakage, L1 vs L2, bagging vs boosting, class imbalance, PR-AUC vs ROC-AUC, SHAP limitations).",
               "resources": [
                 "Google ML Crash Course (https://developers.google.com/machine-learning/crash-course)",
-                "scikit-learn User Guide (https://scikit-learn.org/stable/user_guide.html)"
+                "scikit-learn User Guide (https://scikit-learn.org/stable/user_guide.html)",
+                "Video: StatQuest — Classical ML Interview Review (https://www.youtube.com/@statquest)"
               ],
-              "tags": ["interview", "classical-ml"]
+              "tags": [
+                "interview",
+                "classical-ml"
+              ]
             }
           ]
         }
@@ -604,9 +782,13 @@
               "deliverable": "Done when: a custom `Dataset` + `DataLoader` batches tabular or image data with deterministic seeding, prints tensor shapes through one forward pass, and verifies gradients flow with `.backward()`.",
               "resources": [
                 "PyTorch Learn the Basics (https://docs.pytorch.org/tutorials/beginner/basics/intro.html)",
-                "PyTorch Official Tutorials (https://docs.pytorch.org/tutorials/)"
+                "PyTorch Official Tutorials (https://docs.pytorch.org/tutorials/)",
+                "Video: freeCodeCamp — PyTorch for Deep Learning (https://www.youtube.com/@freecodecamp)"
               ],
-              "tags": ["pytorch", "deep-learning"]
+              "tags": [
+                "pytorch",
+                "deep-learning"
+              ]
             },
             {
               "id": "W13-T2",
@@ -616,9 +798,13 @@
               "deliverable": "Done when: you implement reusable `train_one_epoch()` and `evaluate()` functions (`model.train()`/`model.eval()`, `torch.inference_mode()`), save best checkpoint, and beat a linear baseline on FashionMNIST or tabular data.",
               "resources": [
                 "3Blue1Brown: Neural Networks (https://www.3blue1brown.com/topics/neural-networks)",
-                "PyTorch Learn the Basics (https://docs.pytorch.org/tutorials/beginner/basics/intro.html)"
+                "PyTorch Learn the Basics (https://docs.pytorch.org/tutorials/beginner/basics/intro.html)",
+                "Video: 3Blue1Brown — Neural Networks (https://www.youtube.com/@3blue1brown)"
               ],
-              "tags": ["pytorch", "training-loop"]
+              "tags": [
+                "pytorch",
+                "training-loop"
+              ]
             },
             {
               "id": "W13-T3",
@@ -628,9 +814,13 @@
               "deliverable": "Done when: an experiment plot compares baseline overfit vs regularized model (dropout + weight decay + cosine LR + early stopping) and demonstrably narrows the train-val loss gap.",
               "resources": [
                 "Dive into Deep Learning (https://d2l.ai/)",
-                "PyTorch Official Tutorials (https://docs.pytorch.org/tutorials/)"
+                "PyTorch Official Tutorials (https://docs.pytorch.org/tutorials/)",
+                "Video: Andrej Karpathy — Zero to Hero (https://www.youtube.com/@AndrejKarpathy)"
               ],
-              "tags": ["regularization", "pytorch"]
+              "tags": [
+                "regularization",
+                "pytorch"
+              ]
             }
           ]
         },
@@ -646,9 +836,14 @@
               "category": "practice",
               "deliverable": "Done when: you fine-tune a small pretrained ResNet18/MobileNetV3 (frozen backbone vs unfrozen last block) on a small image dataset and report accuracy + epoch timing.",
               "resources": [
-                "PyTorch Transfer Learning Tutorial (https://docs.pytorch.org/tutorials/beginner/transfer_learning_tutorial.html)"
+                "PyTorch Transfer Learning Tutorial (https://docs.pytorch.org/tutorials/beginner/transfer_learning_tutorial.html)",
+                "Video: freeCodeCamp — Computer Vision & PyTorch (https://www.youtube.com/@freecodecamp)"
               ],
-              "tags": ["cnn", "vision", "transfer-learning"]
+              "tags": [
+                "cnn",
+                "vision",
+                "transfer-learning"
+              ]
             },
             {
               "id": "W14-T2",
@@ -657,9 +852,14 @@
               "category": "practice",
               "deliverable": "Done when: a leak-free `TfidfVectorizer` + `LogisticRegression` pipeline establishes a strong macro-F1 baseline on a public text classification dataset (e.g., AG News or IMDB) and saves top weighted words per class.",
               "resources": [
-                "scikit-learn Text Feature Extraction (https://scikit-learn.org/stable/modules/feature_extraction.html)"
+                "scikit-learn Text Feature Extraction (https://scikit-learn.org/stable/modules/feature_extraction.html)",
+                "Video: CampusX — NLP Playlist (https://www.youtube.com/@campusx-official)"
               ],
-              "tags": ["nlp", "tfidf", "baseline"]
+              "tags": [
+                "nlp",
+                "tfidf",
+                "baseline"
+              ]
             },
             {
               "id": "W14-T3",
@@ -668,9 +868,14 @@
               "category": "concept",
               "deliverable": "Done when: a script encodes 100+ short passages with `sentence-transformers`, runs cosine similarity search for 5 natural-language queries, and compares top-3 hits against keyword TF-IDF search.",
               "resources": [
-                "Sentence-Transformers Docs (https://www.sbert.net/)"
+                "Sentence-Transformers Docs (https://www.sbert.net/)",
+                "Video: AssemblyAI — Embeddings & Semantic Search (https://www.youtube.com/@AssemblyAI)"
               ],
-              "tags": ["nlp", "embeddings", "semantic-search"]
+              "tags": [
+                "nlp",
+                "embeddings",
+                "semantic-search"
+              ]
             }
           ]
         },
@@ -687,9 +892,14 @@
               "deliverable": "Done when: you implement single-head scaled dot-product attention in 20 lines of PyTorch, verify output shapes + softmax row sums equal 1.0, and draw an encoder vs decoder comparison diagram.",
               "resources": [
                 "The Illustrated Transformer (https://jalammar.github.io/illustrated-transformer/)",
-                "3Blue1Brown: Neural Networks (https://www.3blue1brown.com/topics/neural-networks)"
+                "3Blue1Brown: Neural Networks (https://www.3blue1brown.com/topics/neural-networks)",
+                "Video: 3Blue1Brown — Attention & Transformers (https://www.youtube.com/@3blue1brown)"
               ],
-              "tags": ["transformers", "attention", "nlp"]
+              "tags": [
+                "transformers",
+                "attention",
+                "nlp"
+              ]
             },
             {
               "id": "W15-T2",
@@ -699,9 +909,14 @@
               "deliverable": "Done when: a Colab/local script loads a Hugging Face dataset, tokenizes with dynamic padding (`DataCollatorWithPadding`), and compares zero-shot classification vs embedding similarity on 50 examples.",
               "resources": [
                 "Hugging Face LLM Course (https://huggingface.co/learn/llm-course)",
-                "Hugging Face Transformers Training Docs (https://huggingface.co/docs/transformers/en/training)"
+                "Hugging Face Transformers Training Docs (https://huggingface.co/docs/transformers/en/training)",
+                "Video: Krish Naik — Hugging Face & Transformers (https://www.youtube.com/@krishnaik06)"
               ],
-              "tags": ["huggingface", "nlp", "transformers"]
+              "tags": [
+                "huggingface",
+                "nlp",
+                "transformers"
+              ]
             },
             {
               "id": "W15-T3",
@@ -711,9 +926,14 @@
               "deliverable": "Done when: a crisp Markdown decision matrix compares cost, data required, latency, update frequency, and hallucination profile across TF-IDF, zero-shot LLM, RAG, LoRA, and full fine-tuning.",
               "resources": [
                 "Hugging Face PEFT / LoRA Docs (https://huggingface.co/docs/peft/en/index)",
-                "Hugging Face LLM Course (https://huggingface.co/learn/llm-course)"
+                "Hugging Face LLM Course (https://huggingface.co/learn/llm-course)",
+                "Video: AssemblyAI — Fine-Tuning & LoRA (https://www.youtube.com/@AssemblyAI)"
               ],
-              "tags": ["llm", "lora", "fine-tuning"]
+              "tags": [
+                "llm",
+                "lora",
+                "fine-tuning"
+              ]
             }
           ]
         },
@@ -730,21 +950,32 @@
               "deliverable": "Done when: a reproducible Colab/script fine-tunes DistilBERT on a split dataset and prints a side-by-side table comparing TF-IDF vs DistilBERT (macro-F1, per-class precision/recall, p50/p95 CPU latency, model size).",
               "resources": [
                 "Hugging Face LLM Course (https://huggingface.co/learn/llm-course)",
-                "Google Colab Free GPU (https://colab.research.google.com/)"
+                "Google Colab Free GPU (https://colab.research.google.com/)",
+                "Video: Andrej Karpathy — Transformers from Scratch (https://www.youtube.com/@AndrejKarpathy)"
               ],
-              "tags": ["project", "nlp", "portfolio", "transformers"]
+              "tags": [
+                "project",
+                "nlp",
+                "portfolio",
+                "transformers"
+              ]
             },
             {
               "id": "W16-T2",
               "title": "Package single-command inference CLI, error gallery, and portfolio README",
               "hours": 3.0,
               "category": "review",
-              "deliverable": "Done when: GitHub repo supports `python predict.py --text \"...\"`, shows confusion matrix + 10 annotated misclassifications, pins dependencies, and has passing smoke tests.",
+              "deliverable": "Done when: GitHub repo supports `python predict.py --text \"...\"`, shows confusion matrix + 10 annotated misclassifications, pins dependencies, and has passing smoke tests. Bonus habit: record a 2-minute screen-share walkthrough explaining TF-IDF vs DistilBERT tradeoffs aloud.",
               "resources": [
                 "Hugging Face Model Cards Guide (https://huggingface.co/docs/hub/en/model-cards)",
-                "Make a README Guide (https://www.makeareadme.com/)"
+                "Make a README Guide (https://www.makeareadme.com/)",
+                "Video: DataTalksClub — Packaging ML Models (https://www.youtube.com/@DataTalksClub)"
               ],
-              "tags": ["portfolio", "inference", "nlp"]
+              "tags": [
+                "portfolio",
+                "inference",
+                "nlp"
+              ]
             },
             {
               "id": "W16-T3",
@@ -754,9 +985,14 @@
               "deliverable": "Done when: you write and rehearse answers to 15 core questions (backprop, LayerNorm vs BatchNorm, vanishing/exploding gradients, BPE tokenization, cosine vs dot attention, LoRA mechanics, class-imbalanced fine-tuning).",
               "resources": [
                 "The Illustrated Transformer (https://jalammar.github.io/illustrated-transformer/)",
-                "Dive into Deep Learning (https://d2l.ai/)"
+                "Dive into Deep Learning (https://d2l.ai/)",
+                "Video: AssemblyAI — Deep Learning & NLP Review (https://www.youtube.com/@AssemblyAI)"
               ],
-              "tags": ["interview", "deep-learning", "nlp"]
+              "tags": [
+                "interview",
+                "deep-learning",
+                "nlp"
+              ]
             }
           ]
         }
@@ -781,9 +1017,15 @@
               "deliverable": "Done when: a versioned prompt module tests 3 prompt strategies on 12 fixed input cases (including edge/ambiguous cases) and logs pass-rate and token usage to a Markdown comparison table.",
               "resources": [
                 "Prompt Engineering Guide (https://www.promptingguide.ai/)",
-                "Anthropic Engineering Blog (https://www.anthropic.com/engineering)"
+                "Anthropic Engineering Blog (https://www.anthropic.com/engineering)",
+                "Video: Andrej Karpathy — Intro to LLMs (https://www.youtube.com/@AndrejKarpathy)",
+                "DeepLearning.AI Free Short Courses (https://www.deeplearning.ai/courses/)"
               ],
-              "tags": ["llm", "prompting", "testing"]
+              "tags": [
+                "llm",
+                "prompting",
+                "testing"
+              ]
             },
             {
               "id": "W17-T2",
@@ -794,9 +1036,14 @@
               "resources": [
                 "Pydantic Documentation (https://docs.pydantic.dev/latest/)",
                 "OpenAI Structured Outputs Guide (https://platform.openai.com/docs/guides/structured-outputs)",
-                "Ollama Local LLMs (https://ollama.com/)"
+                "Ollama Local LLMs (https://ollama.com/)",
+                "Video: Pixegami — Structured LLM Engineering (https://www.youtube.com/@pixegami)"
               ],
-              "tags": ["llm", "pydantic", "structured-outputs"]
+              "tags": [
+                "llm",
+                "pydantic",
+                "structured-outputs"
+              ]
             },
             {
               "id": "W17-T3",
@@ -807,9 +1054,14 @@
               "resources": [
                 "Building Effective Agents (https://www.anthropic.com/engineering/building-effective-agents)",
                 "Gemini Function Calling Docs (https://ai.google.dev/gemini-api/docs/function-calling)",
-                "Ollama Local LLMs (https://ollama.com/)"
+                "Ollama Local LLMs (https://ollama.com/)",
+                "Video: CampusX — Agentic AI & Tool Calling (https://www.youtube.com/@campusx-official)"
               ],
-              "tags": ["agents", "tools", "llm"]
+              "tags": [
+                "agents",
+                "tools",
+                "llm"
+              ]
             }
           ]
         },
@@ -826,9 +1078,14 @@
               "deliverable": "Done when: an ingestion pipeline parses PDF/Markdown docs into chunks carrying `doc_id`, `source`, `section`, and `page` metadata, and compares 2 chunk sizes (`300` vs `600` tokens) on retrieval sanity checks.",
               "resources": [
                 "LlamaIndex RAG Concepts (https://docs.llamaindex.ai/en/stable/)",
-                "Hugging Face Open-Source AI Cookbook (https://huggingface.co/learn/cookbook/index)"
+                "Hugging Face Open-Source AI Cookbook (https://huggingface.co/learn/cookbook/index)",
+                "Video: Pixegami — RAG From Scratch (https://www.youtube.com/@pixegami)"
               ],
-              "tags": ["rag", "chunking", "ingestion"]
+              "tags": [
+                "rag",
+                "chunking",
+                "ingestion"
+              ]
             },
             {
               "id": "W18-T2",
@@ -838,9 +1095,14 @@
               "deliverable": "Done when: a local index supports dense search, BM25 keyword search, and Reciprocal Rank Fusion (RRF), plus a comparison table showing Hit@5 improvement of hybrid vs dense-only on 10 queries.",
               "resources": [
                 "FAISS Wiki (https://github.com/facebookresearch/faiss/wiki)",
-                "Chroma Documentation (https://docs.trychroma.com/)"
+                "Chroma Documentation (https://docs.trychroma.com/)",
+                "Video: Krish Naik — Vector DBs & Hybrid RAG (https://www.youtube.com/@krishnaik06)"
               ],
-              "tags": ["rag", "vector-db", "hybrid-search"]
+              "tags": [
+                "rag",
+                "vector-db",
+                "hybrid-search"
+              ]
             },
             {
               "id": "W18-T3",
@@ -850,9 +1112,14 @@
               "deliverable": "Done when: responses cite exact `[doc:chunk]` IDs verified to exist in retrieved context, and 5 out-of-scope questions cleanly trigger the \"I don't know based on the provided documents\" fallback.",
               "resources": [
                 "Hugging Face Open-Source AI Cookbook (https://huggingface.co/learn/cookbook/index)",
-                "Sentence-Transformers Cross-Encoders (https://www.sbert.net/)"
+                "Sentence-Transformers Cross-Encoders (https://www.sbert.net/)",
+                "Video: AssemblyAI — Grounded RAG & Reranking (https://www.youtube.com/@AssemblyAI)"
               ],
-              "tags": ["rag", "grounding", "citations"]
+              "tags": [
+                "rag",
+                "grounding",
+                "citations"
+              ]
             }
           ]
         },
@@ -869,9 +1136,14 @@
               "deliverable": "Done when: a versioned 25-item golden Q&A JSON dataset (including 5 unanswerable questions) runs through an automated eval script outputting Recall@5, MRR, abstention accuracy, and faithfulness scores.",
               "resources": [
                 "Ragas Documentation (https://docs.ragas.io/en/stable/)",
-                "OpenAI Evals Guide (https://platform.openai.com/docs/guides/evals)"
+                "OpenAI Evals Guide (https://platform.openai.com/docs/guides/evals)",
+                "Video: DataTalksClub — LLM Zoomcamp & Evals (https://www.youtube.com/@DataTalksClub)"
               ],
-              "tags": ["evals", "rag", "metrics"]
+              "tags": [
+                "evals",
+                "rag",
+                "metrics"
+              ]
             },
             {
               "id": "W19-T2",
@@ -880,9 +1152,14 @@
               "category": "concept",
               "deliverable": "Done when: middleware enforces max input length, flags basic email/phone PII patterns, blocks 3 prompt-injection test strings, and logs per-request latency (ms), tokens, and estimated USD cost as structured JSON.",
               "resources": [
-                "OWASP Top 10 for LLM Apps (https://owasp.org/www-project-top-10-for-large-language-model-applications/)"
+                "OWASP Top 10 for LLM Apps (https://owasp.org/www-project-top-10-for-large-language-model-applications/)",
+                "Video: AssemblyAI — LLM Safety & Guardrails (https://www.youtube.com/@AssemblyAI)"
               ],
-              "tags": ["security", "guardrails", "observability"]
+              "tags": [
+                "security",
+                "guardrails",
+                "observability"
+              ]
             },
             {
               "id": "W19-T3",
@@ -892,9 +1169,14 @@
               "deliverable": "Done when: FastAPI exposes `/health`, `/ready`, and `/ask` (or `/predict`) with strict request/response schemas, timeout handling, clean 4xx/5xx errors, and 5 passing `TestClient` tests.",
               "resources": [
                 "FastAPI Official Tutorial (https://fastapi.tiangolo.com/tutorial/)",
-                "Pydantic Documentation (https://docs.pydantic.dev/latest/)"
+                "Pydantic Documentation (https://docs.pydantic.dev/latest/)",
+                "Video: Pixegami — FastAPI Deployment Tutorials (https://www.youtube.com/@pixegami)"
               ],
-              "tags": ["fastapi", "api", "deployment"]
+              "tags": [
+                "fastapi",
+                "api",
+                "deployment"
+              ]
             }
           ]
         },
@@ -908,24 +1190,35 @@
               "title": "Containerize FastAPI RAG service with multi-stage Dockerfile & Docker Compose",
               "hours": 4.5,
               "category": "project",
-              "deliverable": "Done when: `docker compose up --build` starts cleanly with a non-root user, healthcheck, `.env.example` (zero hardcoded secrets), and serves a verified `curl /ask` response end-to-end.",
+              "deliverable": "Done when: `docker compose up --build` starts cleanly with a non-root user, healthcheck, `.env.example` (zero hardcoded secrets), and serves a verified `curl /ask` response end-to-end. Bonus: deploy a live public demo on Hugging Face Spaces or Render free tier so recruiters can test it in one click.",
               "resources": [
                 "Docker Get Started Guide (https://docs.docker.com/get-started/)",
-                "Docker Compose Docs (https://docs.docker.com/compose/)"
+                "Docker Compose Docs (https://docs.docker.com/compose/)",
+                "Video: TechWorld with Nana — Docker Full Course (https://www.youtube.com/@TechWorldwithNana)",
+                "Hugging Face Spaces Free Hosting (https://huggingface.co/spaces)"
               ],
-              "tags": ["docker", "project", "devops"]
+              "tags": [
+                "docker",
+                "project",
+                "devops"
+              ]
             },
             {
               "id": "W20-T2",
               "title": "Ship capstone polish: eval table, unit/integration tests, Mermaid diagram & demo",
               "hours": 5.0,
               "category": "project",
-              "deliverable": "Done when: GitHub repo displays a Mermaid architecture diagram, automated eval metrics table (baseline dense vs hybrid + rerank), passing pytest suite, cost/latency benchmarks, and a 60-second demo GIF or screenshots.",
+              "deliverable": "Done when: GitHub repo displays a Mermaid architecture diagram, automated eval metrics table (baseline dense vs hybrid + rerank), passing pytest suite, cost/latency benchmarks, and a 60-second demo GIF or screenshots. Bonus: include a 2-minute Loom/screen walkthrough link explaining retrieval, evals, and cost tradeoffs.",
               "resources": [
                 "Mermaid Documentation (https://mermaid.js.org/intro/)",
-                "Make a README Guide (https://www.makeareadme.com/)"
+                "Make a README Guide (https://www.makeareadme.com/)",
+                "Video: Krish Naik — End-to-End GenAI Portfolio (https://www.youtube.com/@krishnaik06)"
               ],
-              "tags": ["portfolio", "project", "flagship"]
+              "tags": [
+                "portfolio",
+                "project",
+                "flagship"
+              ]
             },
             {
               "id": "W20-T3",
@@ -935,9 +1228,14 @@
               "deliverable": "Done when: you record crisp 2-minute system explanations covering chunking tradeoffs, hybrid search + RRF, hallucination mitigation, RAG eval metrics, tool-calling safety, and cost/latency optimization.",
               "resources": [
                 "Prompt Engineering Guide (https://www.promptingguide.ai/)",
-                "Building Effective Agents (https://www.anthropic.com/engineering/building-effective-agents)"
+                "Building Effective Agents (https://www.anthropic.com/engineering/building-effective-agents)",
+                "Video: DataTalksClub — RAG & LLM Interview Prep (https://www.youtube.com/@DataTalksClub)"
               ],
-              "tags": ["interview", "llm", "rag"]
+              "tags": [
+                "interview",
+                "llm",
+                "rag"
+              ]
             }
           ]
         }
@@ -961,9 +1259,14 @@
               "category": "practice",
               "deliverable": "Done when: 5+ runs from your Month 3 or Month 4 project log params, CV/test metrics, confusion matrix artifact, and register the winning model version inside local MLflow UI with a screenshot in README.",
               "resources": [
-                "MLflow Documentation (https://mlflow.org/docs/latest/index.html)"
+                "MLflow Documentation (https://mlflow.org/docs/latest/index.html)",
+                "Video: Krish Naik — MLflow & Experiment Tracking (https://www.youtube.com/@krishnaik06)"
               ],
-              "tags": ["mlops", "mlflow", "experiment-tracking"]
+              "tags": [
+                "mlops",
+                "mlflow",
+                "experiment-tracking"
+              ]
             },
             {
               "id": "W21-T2",
@@ -973,9 +1276,14 @@
               "deliverable": "Done when: `.github/workflows/ci.yml` runs automatically on push/PR (executing `ruff check`, `pytest`, and optionally Docker build) and shows a green passing CI badge on your flagship repo README.",
               "resources": [
                 "GitHub Actions Quickstart (https://docs.github.com/en/actions/get-started/quickstart)",
-                "Ruff Documentation (https://docs.astral.sh/ruff/)"
+                "Ruff Documentation (https://docs.astral.sh/ruff/)",
+                "Video: TechWorld with Nana — GitHub Actions CI/CD (https://www.youtube.com/@TechWorldwithNana)"
               ],
-              "tags": ["mlops", "ci-cd", "github-actions"]
+              "tags": [
+                "mlops",
+                "ci-cd",
+                "github-actions"
+              ]
             },
             {
               "id": "W21-T3",
@@ -985,9 +1293,14 @@
               "deliverable": "Done when: you generate a sample Evidently drift HTML report comparing reference vs shifted data AND add a concrete monitoring/alerting + rollback runbook section to your flagship README.",
               "resources": [
                 "Evidently AI Documentation (https://docs.evidentlyai.com/)",
-                "Designing ML Systems Resources (https://github.com/chiphuyen/dmls-book)"
+                "Designing ML Systems Resources (https://github.com/chiphuyen/dmls-book)",
+                "Video: DataTalksClub — MLOps Zoomcamp (https://www.youtube.com/@DataTalksClub)"
               ],
-              "tags": ["mlops", "monitoring", "drift"]
+              "tags": [
+                "mlops",
+                "monitoring",
+                "drift"
+              ]
             }
           ]
         },
@@ -1005,9 +1318,14 @@
               "resources": [
                 "NeetCode Practice Roadmap (https://neetcode.io/practice)",
                 "Grind 75 Study Plan (https://www.techinterviewhandbook.org/grind75/)",
-                "LeetCode Problemset (https://leetcode.com/problemset/)"
+                "LeetCode Problemset (https://leetcode.com/problemset/)",
+                "Video: NeetCode — DSA Patterns in Python (https://www.youtube.com/@NeetCode)"
               ],
-              "tags": ["dsa", "python", "interview"]
+              "tags": [
+                "dsa",
+                "python",
+                "interview"
+              ]
             },
             {
               "id": "W22-T2",
@@ -1017,9 +1335,14 @@
               "deliverable": "Done when: you write 2 crisp one-page design docs (1: Real-time Fraud/Spam Classifier, 2: Enterprise RAG Support Assistant) including bottlenecks, latency budgets, offline vs online metrics, and fallbacks.",
               "resources": [
                 "ML Systems Design Guide (https://github.com/chiphuyen/machine-learning-systems-design)",
-                "Designing ML Systems Notes (https://github.com/chiphuyen/dmls-book)"
+                "Designing ML Systems Notes (https://github.com/chiphuyen/dmls-book)",
+                "Video: Krish Naik — ML System Design (https://www.youtube.com/@krishnaik06)"
               ],
-              "tags": ["system-design", "interview", "mlops"]
+              "tags": [
+                "system-design",
+                "interview",
+                "mlops"
+              ]
             },
             {
               "id": "W22-T3",
@@ -1029,9 +1352,14 @@
               "deliverable": "Done when: you complete a 60-minute closed-book timed mock (2 Python problems + 2 SQL window/join queries), review optimal solutions, and rewrite any brute-force attempt cleanly.",
               "resources": [
                 "StrataScratch SQL & Python (https://www.stratascratch.com/)",
-                "HackerRank SQL Domain (https://www.hackerrank.com/domains/sql)"
+                "HackerRank SQL Domain (https://www.hackerrank.com/domains/sql)",
+                "Video: NeetCode — Coding Interview Walkthroughs (https://www.youtube.com/@NeetCode)"
               ],
-              "tags": ["sql", "python", "mock-interview"]
+              "tags": [
+                "sql",
+                "python",
+                "mock-interview"
+              ]
             }
           ]
         },
@@ -1048,9 +1376,14 @@
               "deliverable": "Done when: a clean 1-page PDF resume uses Action + Tech + Metric bullets (e.g., Recall@5, F1 delta, latency), passes text-copy ATS check, and aligns keywords against 5 saved target JDs.",
               "resources": [
                 "Tech Interview Handbook: Resume Guide (https://www.techinterviewhandbook.org/resume/)",
-                "Overleaf CV Templates (https://www.overleaf.com/latex/templates/tagged/cv)"
+                "Overleaf CV Templates (https://www.overleaf.com/latex/templates/tagged/cv)",
+                "Video: NeetCode — Tech Resume & Career Tips (https://www.youtube.com/@NeetCode)"
               ],
-              "tags": ["resume", "job-search", "ats"]
+              "tags": [
+                "resume",
+                "job-search",
+                "ats"
+              ]
             },
             {
               "id": "W23-T2",
@@ -1060,9 +1393,14 @@
               "deliverable": "Done when: your GitHub profile README links directly to your live/demo repos, and every pinned repo has problem statement, architecture diagram, benchmark metrics, CI badge, license, and 3-command quickstart.",
               "resources": [
                 "GitHub Profile README Docs (https://docs.github.com/en/account-and-profile)",
-                "Make a README Guide (https://www.makeareadme.com/)"
+                "Make a README Guide (https://www.makeareadme.com/)",
+                "Video: freeCodeCamp — GitHub Portfolio Tips (https://www.youtube.com/@freecodecamp)"
               ],
-              "tags": ["portfolio", "github", "branding"]
+              "tags": [
+                "portfolio",
+                "github",
+                "branding"
+              ]
             },
             {
               "id": "W23-T3",
@@ -1072,9 +1410,14 @@
               "deliverable": "Done when: LinkedIn headline/About/Featured showcase your 2 strongest repos, and 5 written STAR stories cover debugging a tough bug, technical tradeoff, learning fast, collaboration/conflict, and a mistake + fix.",
               "resources": [
                 "Tech Interview Handbook: Behavioral Guide (https://www.techinterviewhandbook.org/behavioral-interview/)",
-                "LinkedIn Jobs (https://www.linkedin.com/jobs/)"
+                "LinkedIn Jobs (https://www.linkedin.com/jobs/)",
+                "Video: NeetCode — Behavioral Interview Prep (https://www.youtube.com/@NeetCode)"
               ],
-              "tags": ["behavioral", "linkedin", "job-search"]
+              "tags": [
+                "behavioral",
+                "linkedin",
+                "job-search"
+              ]
             }
           ]
         },
@@ -1091,9 +1434,13 @@
               "deliverable": "Done when: a tracking sheet logs company, role, JD link, resume version, date applied, referral contact, and follow-up date for all 15–20 high-fit submissions.",
               "resources": [
                 "LinkedIn Jobs (https://www.linkedin.com/jobs/)",
-                "Wellfound Startup Jobs (https://wellfound.com/)"
+                "Wellfound Startup Jobs (https://wellfound.com/)",
+                "Video: Krish Naik — AI/ML Job Search Strategy (https://www.youtube.com/@krishnaik06)"
               ],
-              "tags": ["applications", "job-search"]
+              "tags": [
+                "applications",
+                "job-search"
+              ]
             },
             {
               "id": "W24-T2",
@@ -1103,9 +1450,14 @@
               "deliverable": "Done when: 10 tailored messages to engineers/hiring managers stay under 100 words, reference something specific about their team/product, and include a direct link to your flagship RAG/ML demo.",
               "resources": [
                 "LinkedIn Jobs (https://www.linkedin.com/jobs/)",
-                "Tech Interview Handbook (https://www.techinterviewhandbook.org/)"
+                "Tech Interview Handbook (https://www.techinterviewhandbook.org/)",
+                "Video: NeetCode — Networking & Referrals (https://www.youtube.com/@NeetCode)"
               ],
-              "tags": ["networking", "referrals", "job-search"]
+              "tags": [
+                "networking",
+                "referrals",
+                "job-search"
+              ]
             },
             {
               "id": "W24-T3",
@@ -1115,9 +1467,13 @@
               "deliverable": "Done when: both mocks are completed (peer or recorded self-review), scored against a rubric (correctness, clarity, tradeoffs, edge cases), and distilled into a prioritized 2-week revision list.",
               "resources": [
                 "Pramp Mock Interviews (https://www.pramp.com/)",
-                "interviewing.io (https://interviewing.io/)"
+                "interviewing.io (https://interviewing.io/)",
+                "Video: NeetCode — Mock Coding Interviews (https://www.youtube.com/@NeetCode)"
               ],
-              "tags": ["mock-interview", "interview"]
+              "tags": [
+                "mock-interview",
+                "interview"
+              ]
             },
             {
               "id": "W24-T4",
@@ -1127,9 +1483,14 @@
               "deliverable": "Done when: you export final progress (`python planner.py export --out ROADMAP.md`), archive metrics across all 6 months, and pick 1 post-month-6 track (MLOps/infra, fine-tuning/post-training, or evals/agents).",
               "resources": [
                 "AI Engineer Roadmap (https://roadmap.sh/ai-engineer)",
-                "Hugging Face LLM Course (https://huggingface.co/learn/llm-course)"
+                "Hugging Face LLM Course (https://huggingface.co/learn/llm-course)",
+                "Video: Andrej Karpathy — Continuing AI Mastery (https://www.youtube.com/@AndrejKarpathy)"
               ],
-              "tags": ["review", "milestone", "retrospective"]
+              "tags": [
+                "review",
+                "milestone",
+                "retrospective"
+              ]
             }
           ]
         }
