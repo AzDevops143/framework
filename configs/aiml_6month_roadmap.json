@@ -1,176 +1,224 @@
 {
   "name": "6-Month AI/ML Job Preparation Roadmap",
-  "version": "1.0.0",
-  "description": "A structured 24-week (12 hrs/week, 288 hrs total) beginner-to-job-ready curriculum covering Python engineering, math, classical ML, deep learning, NLP/LLMs, RAG, MLOps, and interview readiness.",
-  "target_role": "Junior AI/ML Engineer / Applied NLP Engineer",
+  "version": "2.0.0",
+  "description": "A structured 24-week (12 hrs/week, 288 hrs total) beginner-to-job-ready curriculum covering Python engineering, SQL, math in NumPy, classical ML, PyTorch deep learning, NLP/Transformers, structured LLMs, RAG + automated evals, FastAPI/Docker, MLOps, DSA, ML system design, and interview readiness.",
+  "target_role": "Junior AI/ML Engineer / Applied AI & NLP Engineer",
   "duration_months": 6,
   "months": [
     {
       "month": 1,
       "title": "Python, Git & Data Foundations",
-      "focus": "Clean Python engineering, Git workflows, NumPy/Pandas data handling, EDA, and SQL essentials.",
-      "milestone_project": "Reusable EDA & Data Cleaning CLI Tool on a real Kaggle dataset",
+      "focus": "Clean Python engineering, Git/GitHub workflows, typing/testing/linting, NumPy/Pandas EDA, and analytical SQL.",
+      "milestone_project": "Reusable EDA & Data Cleaning CLI Tool with tests, type hints, SQL summary, and Markdown report",
       "weeks": [
         {
           "week": 1,
           "title": "Dev Setup, Git & Core Python",
-          "goal": "Set up a clean Python environment and master core data structures, functions, and Git basics.",
+          "goal": "Set up a reproducible Python environment and master core data structures, functions, file I/O, and Git basics.",
           "tasks": [
             {
               "id": "W01-T1",
-              "title": "Set up Python, virtual environments, VS Code, and Git",
+              "title": "Set up Python 3.12+, virtual environments (venv/uv), VS Code, and Git",
               "hours": 2.0,
               "category": "practice",
-              "deliverable": "Create a .venv and push your first commit to GitHub.",
-              "resources": ["Python venv docs", "Git Handbook"],
-              "tags": ["setup", "git"]
+              "deliverable": "Done when: a working .venv (or uv venv) runs `python --version` cleanly, VS Code selects that interpreter, `.gitignore` excludes `.venv/` and `__pycache__/`, and your initial repo commit is pushed to GitHub.",
+              "resources": [
+                "Python venv Documentation (https://docs.python.org/3/library/venv.html)",
+                "GitHub Get Started Guide (https://docs.github.com/en/get-started)"
+              ],
+              "tags": ["setup", "git", "python"]
             },
             {
               "id": "W01-T2",
-              "title": "Python core syntax: lists, dicts, sets, comprehensions, loops",
+              "title": "Python core syntax: lists, dicts, sets, tuples, comprehensions, and control flow",
               "hours": 4.0,
               "category": "concept",
-              "deliverable": "Solve 10 beginner Python exercises covering dicts and list comprehensions.",
-              "resources": ["Official Python Tutorial", "Exercism Python track"],
-              "tags": ["python"]
+              "deliverable": "Done when: 10 beginner exercises covering dicts, sets, slicing, and list/dict comprehensions all pass locally (e.g., word-frequency counter, deduplication preserving order, nested dict lookup).",
+              "resources": [
+                "Official Python Tutorial (https://docs.python.org/3/tutorial/)",
+                "Exercism Python Track (https://exercism.org/tracks/python)"
+              ],
+              "tags": ["python", "fundamentals"]
             },
             {
               "id": "W01-T3",
-              "title": "Functions, modules, exceptions, and file I/O (CSV/JSON)",
+              "title": "Functions, modules, exceptions, and file I/O (CSV/JSON with pathlib)",
               "hours": 4.0,
               "category": "practice",
-              "deliverable": "Write a script that reads a CSV, cleans missing values, and exports summary JSON.",
-              "resources": ["Real Python: Working with Files"],
-              "tags": ["python", "io"]
+              "deliverable": "Done when: a CLI script using `pathlib`, `csv`, and `json` reads a messy CSV, imputes or flags missing values, handles `FileNotFoundError` cleanly, and writes a valid summary JSON report.",
+              "resources": [
+                "Real Python: Working with Files (https://realpython.com/working-with-files-in-python/)",
+                "Python csv Module Docs (https://docs.python.org/3/library/csv.html)",
+                "Python json Module Docs (https://docs.python.org/3/library/json.html)"
+              ],
+              "tags": ["python", "io", "error-handling"]
             },
             {
               "id": "W01-T4",
-              "title": "Weekly review & Git branching practice",
+              "title": "Weekly review & Git branching, pull request, and merge workflow",
               "hours": 2.0,
               "category": "review",
-              "deliverable": "Practice creating a feature branch, PR, and merge in your repo.",
-              "resources": ["Learn Git Branching"],
-              "tags": ["git", "review"]
+              "deliverable": "Done when: you complete the first 4 branching levels on Learn Git Branching, open a feature branch + PR on GitHub for your CSV script, squash-merge it, and write a 5-bullet Week 1 takeaway note.",
+              "resources": [
+                "Learn Git Branching (https://learngitbranching.js.org/)",
+                "GitHub Pull Requests Docs (https://docs.github.com/en/pull-requests)"
+              ],
+              "tags": ["git", "review", "workflow"]
             }
           ]
         },
         {
           "week": 2,
-          "title": "OOP, Typing, Testing & Framework Basics",
-          "goal": "Write modular, reusable Python code—the foundation of real AI/ML frameworks.",
+          "title": "OOP, Typing, Testing & Clean Architecture",
+          "goal": "Write modular, typed, linted, and unit-tested Python code—the foundation of production AI/ML systems.",
           "tasks": [
             {
               "id": "W02-T1",
-              "title": "OOP: classes, dataclasses, inheritance, and abstract base classes",
+              "title": "OOP: classes, dataclasses, inheritance, composition, and abstract base classes",
               "hours": 4.0,
               "category": "concept",
-              "deliverable": "Implement a BaseModel interface with two simple subclass wrappers.",
-              "resources": ["Real Python: OOP in Python 3", "Python abc & dataclasses docs"],
-              "tags": ["oop", "architecture"]
+              "deliverable": "Done when: you implement an `ABC` base estimator interface with `.fit()`/`.predict()` signatures, a frozen `@dataclass` config, and two working concrete subclasses wired via composition.",
+              "resources": [
+                "Real Python: OOP in Python 3 (https://realpython.com/python3-object-oriented-programming/)",
+                "Python dataclasses Docs (https://docs.python.org/3/library/dataclasses.html)",
+                "Python abc Module Docs (https://docs.python.org/3/library/abc.html)"
+              ],
+              "tags": ["oop", "architecture", "python"]
             },
             {
               "id": "W02-T2",
-              "title": "Type hints, logging, and argparse CLI tools",
+              "title": "Type hints, structured logging, argparse CLIs, and Ruff linting",
               "hours": 3.0,
               "category": "practice",
-              "deliverable": "Add type hints and logging to last week's CSV summary script.",
-              "resources": ["Python typing docs", "argparse tutorial"],
-              "tags": ["python", "cli"]
+              "deliverable": "Done when: last week's CSV summary script has full type annotations, `logging` instead of `print`, an `argparse` interface with `--help`, and passes `ruff check` with zero warnings.",
+              "resources": [
+                "Python typing Docs (https://docs.python.org/3/library/typing.html)",
+                "Python argparse Tutorial (https://docs.python.org/3/howto/argparse.html)",
+                "Ruff Documentation (https://docs.astral.sh/ruff/)"
+              ],
+              "tags": ["python", "cli", "linting"]
             },
             {
               "id": "W02-T3",
-              "title": "Unit testing fundamentals with unittest / pytest",
+              "title": "Unit testing fundamentals with unittest and pytest fixtures",
               "hours": 3.0,
               "category": "practice",
-              "deliverable": "Write 6+ unit tests covering happy paths and edge cases.",
-              "resources": ["pytest getting started"],
-              "tags": ["testing"]
+              "deliverable": "Done when: 8+ tests cover happy paths, empty CSVs, missing columns, and invalid JSON using `tmp_path` or `TemporaryDirectory`, and all tests pass in one command.",
+              "resources": [
+                "pytest Getting Started (https://docs.pytest.org/en/stable/getting-started.html)",
+                "Python unittest Docs (https://docs.python.org/3/library/unittest.html)"
+              ],
+              "tags": ["testing", "pytest"]
             },
             {
               "id": "W02-T4",
-              "title": "Code review of this framework's PlannerEngine & interfaces",
+              "title": "Architecture review: interfaces, dependency injection, and Inversion of Control",
               "hours": 2.0,
               "category": "review",
-              "deliverable": "Write a 5-bullet note explaining Inversion of Control in your own words.",
-              "resources": ["src/aiml_planner/core/engine.py"],
-              "tags": ["architecture", "review"]
+              "deliverable": "Done when: after reading `src/aiml_planner/core/engine.py` and `core/interfaces.py`, you write a 1-page Markdown note explaining Inversion of Control and diagramming how a custom plugin swaps in without editing `PlannerEngine`.",
+              "resources": [
+                "Real Python: SOLID Principles (https://realpython.com/solid-principles-python/)",
+                "Python typing Protocols Docs (https://docs.python.org/3/library/typing.html#typing.Protocol)"
+              ],
+              "tags": ["architecture", "review", "design-patterns"]
             }
           ]
         },
         {
           "week": 3,
           "title": "NumPy, Pandas & Exploratory Data Analysis",
-          "goal": "Manipulate tabular data confidently and visualize patterns.",
+          "goal": "Manipulate tabular and numerical data efficiently with vectorized ops and communicate insights visually.",
           "tasks": [
             {
               "id": "W03-T1",
-              "title": "NumPy arrays, vectorization, broadcasting, and matrix ops",
+              "title": "NumPy arrays, shapes, indexing, broadcasting, vectorization, and random seeds",
               "hours": 3.5,
               "category": "concept",
-              "deliverable": "Replace slow Python loops with vectorized NumPy operations in a notebook.",
-              "resources": ["NumPy Quickstart"],
-              "tags": ["numpy"]
+              "deliverable": "Done when: a notebook replaces 3 nested Python loops (distance matrix, normalization, conditional masking) with vectorized NumPy, verifies matching outputs with `np.allclose`, and prints speedup timings.",
+              "resources": [
+                "NumPy Quickstart (https://numpy.org/doc/stable/user/quickstart.html)",
+                "NumPy Absolute Beginners (https://numpy.org/doc/stable/user/absolute_beginners.html)"
+              ],
+              "tags": ["numpy", "vectorization"]
             },
             {
               "id": "W03-T2",
-              "title": "Pandas DataFrames: filtering, groupby, merge, missing data",
+              "title": "Pandas DataFrames: filtering, groupby, merge, pivot, dates, and missing data",
               "hours": 4.5,
               "category": "practice",
-              "deliverable": "Clean and aggregate a messy real-world CSV dataset (e.g., Titanic or Housing).",
-              "resources": ["Kaggle Learn: Pandas"],
-              "tags": ["pandas"]
+              "deliverable": "Done when: a reproducible script cleans a real messy Kaggle CSV (handling nulls, dtypes, duplicates, outliers), performs 5 `groupby`/merge aggregations, and exports a clean Parquet or CSV artifact.",
+              "resources": [
+                "Kaggle Learn: Pandas (https://www.kaggle.com/learn/pandas)",
+                "Pandas User Guide (https://pandas.pydata.org/docs/user_guide/index.html)"
+              ],
+              "tags": ["pandas", "data-cleaning"]
             },
             {
               "id": "W03-T3",
-              "title": "Data visualization with Matplotlib and Seaborn",
+              "title": "Data visualization and storytelling with Matplotlib and Seaborn",
               "hours": 2.5,
               "category": "practice",
-              "deliverable": "Create 5 informative plots (distribution, boxplot, correlation heatmap, etc.).",
-              "resources": ["Kaggle Learn: Data Visualization"],
+              "deliverable": "Done when: 5 labeled, colorblind-friendly plots (histogram, boxplot, categorical bar chart, scatter with hue, correlation heatmap) are saved at 150 DPI under `reports/figures/`.",
+              "resources": [
+                "Kaggle Learn: Data Visualization (https://www.kaggle.com/learn/data-visualization)",
+                "Seaborn Tutorials (https://seaborn.pydata.org/tutorial.html)"
+              ],
               "tags": ["visualization", "eda"]
             },
             {
               "id": "W03-T4",
-              "title": "Weekly EDA recap & SQL warm-up",
+              "title": "Weekly EDA recap & SQL warm-up (SELECT, WHERE, ORDER BY)",
               "hours": 1.5,
               "category": "review",
-              "deliverable": "Document 3 data insights from your plots in Markdown.",
-              "resources": ["SQLBolt lessons 1-5"],
-              "tags": ["eda", "sql"]
+              "deliverable": "Done when: you write 3 actionable, quantified data findings plus 2 data-quality risks in Markdown and finish SQLBolt Lessons 1–6.",
+              "resources": [
+                "SQLBolt Interactive SQL (https://sqlbolt.com/)",
+                "Matplotlib Tutorials (https://matplotlib.org/stable/tutorials/index.html)"
+              ],
+              "tags": ["eda", "sql", "review"]
             }
           ]
         },
         {
           "week": 4,
           "title": "SQL for ML & Month 1 Milestone Project",
-          "goal": "Query datasets cleanly with SQL and ship your first portfolio mini-project.",
+          "goal": "Query analytical datasets fluently with SQL and ship your first portfolio-grade Python CLI tool.",
           "tasks": [
             {
               "id": "W04-T1",
-              "title": "SQL essentials: SELECT, WHERE, GROUP BY, JOIN, CTEs, window functions",
+              "title": "SQL for analytics & ML features: JOINs, GROUP BY, CTEs, CASE, and window functions",
               "hours": 4.0,
               "category": "practice",
-              "deliverable": "Solve 12 SQL queries using SQLite in Python or Mode SQL tutorial.",
-              "resources": ["SQLBolt", "Mode SQL Tutorial"],
-              "tags": ["sql"]
+              "deliverable": "Done when: 12 verified queries run against a local SQLite database via Python `sqlite3` (including at least 2 CTEs, 2 `LEFT JOIN`s, and 4 window functions: `ROW_NUMBER`, `RANK`, `LAG`, and `LEAD`).",
+              "resources": [
+                "SQLBolt Interactive SQL (https://sqlbolt.com/)",
+                "Mode SQL Tutorial (https://mode.com/sql-tutorial/)",
+                "Python sqlite3 Docs (https://docs.python.org/3/library/sqlite3.html)"
+              ],
+              "tags": ["sql", "sqlite", "analytics"]
             },
             {
               "id": "W04-T2",
               "title": "Build Milestone 1: Reusable EDA & Data Cleaning CLI Tool",
               "hours": 6.0,
               "category": "project",
-              "deliverable": "GitHub repo with modular code, unit tests, sample dataset report, and clear README.",
-              "resources": ["Kaggle datasets"],
-              "tags": ["project", "portfolio"]
+              "deliverable": "Done when: a standalone GitHub repo provides `python -m eda_cli --input data.csv --out report/`, outputs JSON stats + Markdown summary + PNG plots, has `src/` layout, type hints, `ruff` clean, and 6+ passing `pytest` tests.",
+              "resources": [
+                "Kaggle Public Datasets (https://www.kaggle.com/datasets)",
+                "Make a README Guide (https://www.makeareadme.com/)"
+              ],
+              "tags": ["project", "portfolio", "cli"]
             },
             {
               "id": "W04-T3",
-              "title": "Month 1 retrospective & LinkedIn/GitHub progress post",
+              "title": "Month 1 retrospective, README polish & public build-in-public post",
               "hours": 2.0,
               "category": "review",
-              "deliverable": "Publish clean README + screenshots for Project 1.",
-              "resources": ["Personal GitHub repo"],
-              "tags": ["portfolio", "review"]
+              "deliverable": "Done when: Milestone 1 README includes problem statement, architecture tree, sample CLI output, embedded plot screenshots, and exact quickstart commands verified in a fresh clone; you post a concise summary note.",
+              "resources": [
+                "GitHub About READMEs (https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/about-readmes)"
+              ],
+              "tags": ["portfolio", "review", "documentation"]
             }
           ]
         }
@@ -179,73 +227,91 @@
     {
       "month": 2,
       "title": "Math for ML & Applied Statistics",
-      "focus": "Intuition-first Linear Algebra, Calculus, Probability, and Statistics—implemented directly in NumPy.",
-      "milestone_project": "Linear & Logistic Regression Implemented from Scratch in NumPy",
+      "focus": "Intuition-first Linear Algebra, Calculus, Probability, and Statistics—always verified directly in NumPy and SciPy.",
+      "milestone_project": "Linear & Logistic Regression Implemented from Scratch in NumPy (tested vs scikit-learn)",
       "weeks": [
         {
           "week": 5,
           "title": "Linear Algebra Intuition",
-          "goal": "Understand vectors, matrices, dot products, norms, and matrix transformations used in ML/DL.",
+          "goal": "Understand vectors, dot products, matrix ops, norms, and SVD/PCA transformations used everywhere in ML and embeddings.",
           "tasks": [
             {
               "id": "W05-T1",
-              "title": "Vectors, dot products, cosine similarity, and norms",
+              "title": "Vectors, dot products, L1/L2 norms, and cosine similarity",
               "hours": 4.0,
               "category": "concept",
-              "deliverable": "Implement cosine similarity in NumPy to compare 5 sample sentences/vectors.",
-              "resources": ["3Blue1Brown: Essence of Linear Algebra (Ch 1-5)"],
-              "tags": ["math", "linear-algebra"]
+              "deliverable": "Done when: a NumPy script implements L1/L2 norms and cosine similarity from scratch, asserts parity with `np.linalg.norm`, and ranks similarity across 5 mock document vectors in a matrix.",
+              "resources": [
+                "3Blue1Brown: Linear Algebra (https://www.3blue1brown.com/topics/linear-algebra)",
+                "NumPy Linear Algebra Reference (https://numpy.org/doc/stable/reference/routines.linalg.html)"
+              ],
+              "tags": ["math", "linear-algebra", "numpy"]
             },
             {
               "id": "W05-T2",
-              "title": "Matrices, multiplication, transpose, inverse, and projections",
+              "title": "Matrices, multiplication, transpose, rank, inverse, and orthogonal projections",
               "hours": 4.0,
               "category": "concept",
-              "deliverable": "Verify matrix shapes and solve a linear system using numpy.linalg.",
-              "resources": ["3Blue1Brown: Essence of Linear Algebra (Ch 6-9)"],
+              "deliverable": "Done when: a notebook verifies matrix shape rules (including batched `@` ops), solves `Ax = b` with `np.linalg.solve`, and demonstrates why singular matrices fail inversion via condition number.",
+              "resources": [
+                "3Blue1Brown: Linear Algebra (https://www.3blue1brown.com/topics/linear-algebra)",
+                "NumPy Linear Algebra Reference (https://numpy.org/doc/stable/reference/routines.linalg.html)"
+              ],
               "tags": ["math", "linear-algebra"]
             },
             {
               "id": "W05-T3",
-              "title": "Eigenvalues, eigenvectors, and PCA intuition",
+              "title": "Eigenvalues, eigenvectors, SVD, and PCA geometric intuition",
               "hours": 4.0,
               "category": "practice",
-              "deliverable": "Reduce a 4D dataset to 2D with NumPy SVD/eigen-decomposition and plot it.",
-              "resources": ["3Blue1Brown Ch 14", "StatQuest: PCA"],
-              "tags": ["math", "pca"]
+              "deliverable": "Done when: you center a 4D dataset (e.g., Iris), project it to 2D using `np.linalg.svd`, print explained variance ratio, verify reconstruction error, and plot the 2D scatter colored by class.",
+              "resources": [
+                "3Blue1Brown: Linear Algebra (https://www.3blue1brown.com/topics/linear-algebra)",
+                "StatQuest Video Index (https://statquest.org/video-index/)"
+              ],
+              "tags": ["math", "pca", "svd"]
             }
           ]
         },
         {
           "week": 6,
           "title": "Calculus & Gradient Descent",
-          "goal": "Build rock-solid intuition for derivatives, partial derivatives, chain rule, and optimization.",
+          "goal": "Build rock-solid intuition for derivatives, partial derivatives, the chain rule, backpropagation, and optimization.",
           "tasks": [
             {
               "id": "W06-T1",
-              "title": "Derivatives, partial derivatives, and gradients",
+              "title": "Derivatives, partial derivatives, gradients, and convexity intuition",
               "hours": 4.0,
               "category": "concept",
-              "deliverable": "Plot a quadratic loss curve and tangent lines in Matplotlib.",
-              "resources": ["3Blue1Brown: Essence of Calculus (Ch 1-4)"],
+              "deliverable": "Done when: a script computes both analytical and finite-difference gradients for a 2-variable loss surface, asserts max error `< 1e-6`, and plots tangent lines + contour gradient arrows.",
+              "resources": [
+                "3Blue1Brown: Calculus (https://www.3blue1brown.com/topics/calculus)",
+                "Dive into Deep Learning: Calculus (https://d2l.ai/)"
+              ],
               "tags": ["math", "calculus"]
             },
             {
               "id": "W06-T2",
-              "title": "Chain rule and intuition behind backpropagation",
+              "title": "Chain rule and reverse-mode autodiff (backpropagation intuition)",
               "hours": 4.0,
               "category": "concept",
-              "deliverable": "Derive gradients for a 2-layer scalar computation graph on paper + code.",
-              "resources": ["Andrej Karpathy: micrograd intro video"],
-              "tags": ["math", "backprop"]
+              "deliverable": "Done when: you derive gradients for a 2-neuron scalar graph on paper AND implement a tiny `Value` class with `.backward()` that reproduces exact numerical gradients.",
+              "resources": [
+                "Andrej Karpathy: micrograd (https://github.com/karpathy/micrograd)",
+                "3Blue1Brown: Neural Networks (https://www.3blue1brown.com/topics/neural-networks)"
+              ],
+              "tags": ["math", "backprop", "autograd"]
             },
             {
               "id": "W06-T3",
-              "title": "Implement Gradient Descent & learning rate experiments",
+              "title": "Gradient Descent variants, step size sensitivity, and convergence diagnostics",
               "hours": 4.0,
               "category": "practice",
-              "deliverable": "Visualize convergence for too-small, good, and too-large learning rates.",
-              "resources": ["StatQuest: Gradient Descent"],
+              "deliverable": "Done when: a single 3-panel plot compares too-small, well-tuned, and diverging learning rates on quadratic/Rosenbrock loss with exact iteration counts and final loss logged.",
+              "resources": [
+                "StatQuest Video Index (https://statquest.org/video-index/)",
+                "Google ML Crash Course (https://developers.google.com/machine-learning/crash-course)"
+              ],
               "tags": ["optimization", "numpy"]
             }
           ]
@@ -253,33 +319,42 @@
         {
           "week": 7,
           "title": "Probability & Statistics for ML",
-          "goal": "Master distributions, conditional probability, Bayes theorem, and hypothesis testing.",
+          "goal": "Master key distributions, conditional probability, Bayes theorem, MLE, and A/B hypothesis testing.",
           "tasks": [
             {
               "id": "W07-T1",
-              "title": "Mean, variance, covariance, correlation, and common distributions",
+              "title": "Expectation, variance, covariance, correlation, and core distributions",
               "hours": 4.0,
               "category": "concept",
-              "deliverable": "Simulate Normal, Binomial, and Poisson distributions in NumPy.",
-              "resources": ["StatQuest: Statistics Fundamentals"],
-              "tags": ["statistics"]
+              "deliverable": "Done when: you simulate Normal, Binomial, Poisson, and Exponential samples (`n=10,000`), overlay theoretical PDFs/PMFs, and verify the Central Limit Theorem with sample-mean histograms.",
+              "resources": [
+                "StatQuest Video Index (https://statquest.org/video-index/)",
+                "SciPy Stats Tutorial (https://docs.scipy.org/doc/scipy/tutorial/stats.html)"
+              ],
+              "tags": ["statistics", "probability"]
             },
             {
               "id": "W07-T2",
-              "title": "Conditional probability, Bayes theorem, and maximum likelihood",
+              "title": "Conditional probability, Bayes theorem, cross-entropy, and maximum likelihood (MLE)",
               "hours": 4.0,
               "category": "concept",
-              "deliverable": "Build a tiny Naive Bayes spam-probability calculator in pure Python.",
-              "resources": ["3Blue1Brown: Bayes theorem", "StatQuest: MLE"],
-              "tags": ["probability"]
+              "deliverable": "Done when: a pure-Python Naive Bayes spam probability calculator outputs posterior probabilities with Laplace smoothing and handles unseen tokens cleanly in 4 unit tests.",
+              "resources": [
+                "3Blue1Brown: Probability (https://www.3blue1brown.com/topics/probability)",
+                "StatQuest Video Index (https://statquest.org/video-index/)"
+              ],
+              "tags": ["probability", "bayes", "mle"]
             },
             {
               "id": "W07-T3",
-              "title": "Hypothesis testing, p-values, confidence intervals, and A/B testing",
+              "title": "Hypothesis testing, p-values, confidence intervals, power, and A/B testing",
               "hours": 4.0,
               "category": "practice",
-              "deliverable": "Run an A/B test simulation with scipy.stats and interpret the result.",
-              "resources": ["StatQuest: p-values & Hypothesis Testing"],
+              "deliverable": "Done when: an A/B test notebook computes required sample size, runs a two-proportion z-test / Welch t-test in `scipy.stats`, plots 95% CIs, and writes a clear ship/no-ship memo.",
+              "resources": [
+                "SciPy Stats Tutorial (https://docs.scipy.org/doc/scipy/tutorial/stats.html)",
+                "StatQuest Video Index (https://statquest.org/video-index/)"
+              ],
               "tags": ["statistics", "ab-testing"]
             }
           ]
@@ -287,34 +362,43 @@
         {
           "week": 8,
           "title": "Month 2 Milestone Project: ML from Scratch",
-          "goal": "Connect math directly to code by building two core algorithms without scikit-learn.",
+          "goal": "Connect math directly to clean software by implementing two foundational algorithms without scikit-learn.",
           "tasks": [
             {
               "id": "W08-T1",
-              "title": "Implement Linear Regression from scratch (NumPy + Gradient Descent)",
+              "title": "Implement Linear Regression from scratch (vectorized GD + L2 Ridge option)",
               "hours": 4.5,
               "category": "project",
-              "deliverable": "Working class with .fit(), .predict(), MSE loss plot, and unit tests.",
-              "resources": ["NumPy docs"],
-              "tags": ["project", "math"]
+              "deliverable": "Done when: `LinearRegressionScratch` exposes `.fit()`, `.predict()`, MSE/loss history, optional Ridge penalty, 5 unit tests, and matches `sklearn.linear_model.LinearRegression` within `1e-2` R2.",
+              "resources": [
+                "NumPy Reference Documentation (https://numpy.org/doc/stable/reference/index.html)",
+                "scikit-learn Linear Models (https://scikit-learn.org/stable/modules/linear_model.html)"
+              ],
+              "tags": ["project", "math", "numpy"]
             },
             {
               "id": "W08-T2",
-              "title": "Implement Logistic Regression from scratch (sigmoid + binary cross-entropy)",
+              "title": "Implement Logistic Regression from scratch (numerically stable sigmoid + BCE)",
               "hours": 4.5,
               "category": "project",
-              "deliverable": "Compare your accuracy against scikit-learn LogisticRegression.",
-              "resources": ["StatQuest: Logistic Regression"],
-              "tags": ["project", "math"]
+              "deliverable": "Done when: `LogisticRegressionScratch` uses clipped log-loss to avoid NaNs, prints training loss curve, plots decision boundary on a 2D dataset, and lands within 1% accuracy/ROC-AUC of scikit-learn.",
+              "resources": [
+                "StatQuest Video Index (https://statquest.org/video-index/)",
+                "scikit-learn LogisticRegression Docs (https://scikit-learn.org/stable/modules/generated/sklearn.linear_model.LogisticRegression.html)"
+              ],
+              "tags": ["project", "math", "classification"]
             },
             {
               "id": "W08-T3",
-              "title": "Month 2 review: Math interview Q&A flashcard notes",
+              "title": "Month 2 review: ML math & stats interview Q&A sheet",
               "hours": 3.0,
               "category": "interview",
-              "deliverable": "Write concise answers to 15 common ML math/stats interview questions.",
-              "resources": ["Personal notes"],
-              "tags": ["interview", "review"]
+              "deliverable": "Done when: a Markdown Q&A sheet answers 15 common questions (dot vs cosine similarity, eigenvalues/PCA, vanishing gradients, Bayes, p-value fallacy, L1 vs L2 geometry, MLE vs MAP) in 3–5 crisp lines each.",
+              "resources": [
+                "Google ML Crash Course (https://developers.google.com/machine-learning/crash-course)",
+                "AI Engineer Roadmap (https://roadmap.sh/ai-engineer)"
+              ],
+              "tags": ["interview", "review", "math"]
             }
           ]
         }
@@ -323,73 +407,92 @@
     {
       "month": 3,
       "title": "Classical Machine Learning",
-      "focus": "End-to-end supervised/unsupervised modeling with scikit-learn, XGBoost, proper validation, and feature engineering.",
-      "milestone_project": "End-to-End Tabular ML Pipeline (Churn or Price Prediction) with Cross-Validation & Error Analysis",
+      "focus": "Leak-free scikit-learn Pipelines, imbalanced metrics, XGBoost/LightGBM, feature engineering, clustering, and SHAP explainability.",
+      "milestone_project": "Production-Structured Tabular ML Package (Churn or Price Prediction) with CV, SHAP, and Model Card",
       "weeks": [
         {
           "week": 9,
           "title": "Supervised Learning Core & scikit-learn",
-          "goal": "Learn train/val/test workflows, regression, classification, and scikit-learn Pipelines.",
+          "goal": "Build leak-free train/val/test workflows, linear baselines, and decision-relevant evaluation metrics.",
           "tasks": [
             {
               "id": "W09-T1",
-              "title": "ML workflow, train/val/test splits, and avoiding data leakage",
+              "title": "ML workflow, train/val/test splits, time-based splits, and preventing data leakage",
               "hours": 3.0,
               "category": "concept",
-              "deliverable": "Document 5 common data leakage mistakes and how to prevent them.",
-              "resources": ["scikit-learn User Guide: Common Pitfalls"],
-              "tags": ["ml", "best-practices"]
+              "deliverable": "Done when: a short reproducible demo intentionally triggers target/scaler leakage, measures the fake score jump, fixes it with a `Pipeline`, and documents 5 leakage traps to check on every project.",
+              "resources": [
+                "scikit-learn Common Pitfalls (https://scikit-learn.org/stable/common_pitfalls.html)",
+                "Google ML Crash Course (https://developers.google.com/machine-learning/crash-course)"
+              ],
+              "tags": ["ml", "best-practices", "leakage"]
             },
             {
               "id": "W09-T2",
-              "title": "Linear/Ridge/Lasso regression, Logistic Regression, and KNN",
+              "title": "Linear/Ridge/Lasso regression, Logistic Regression, and KNN Pipelines",
               "hours": 4.5,
               "category": "practice",
-              "deliverable": "Build a clean scikit-learn ColumnTransformer + Pipeline baseline.",
-              "resources": ["Kaggle Learn: Intro to ML", "scikit-learn docs"],
-              "tags": ["sklearn"]
+              "deliverable": "Done when: a clean `ColumnTransformer` + `Pipeline` handles numeric imputation/scaling and categorical one-hot encoding, establishes a `DummyClassifier`/`DummyRegressor` baseline, and evaluates 3 linear/KNN models.",
+              "resources": [
+                "Kaggle Learn: Intro to ML (https://www.kaggle.com/learn/intro-to-machine-learning)",
+                "scikit-learn Pipelines & Composite Estimators (https://scikit-learn.org/stable/modules/compose.html)"
+              ],
+              "tags": ["sklearn", "pipelines"]
             },
             {
               "id": "W09-T3",
-              "title": "Evaluation metrics: RMSE, MAE, R2, Precision, Recall, F1, ROC-AUC",
+              "title": "Evaluation metrics: RMSE, MAE, R2, Precision, Recall, F1, ROC-AUC, and PR-AUC",
               "hours": 4.5,
               "category": "practice",
-              "deliverable": "Write a reusable evaluation module comparing imbalanced vs balanced metrics.",
-              "resources": ["StatQuest: ROC and AUC", "scikit-learn metrics guide"],
-              "tags": ["evaluation"]
+              "deliverable": "Done when: a reusable `metrics.py` module plots ROC + Precision-Recall curves, compares threshold tuning (`0.2` vs `0.5` vs `0.8`) on a 90/10 imbalanced dataset, and explains why accuracy misleads.",
+              "resources": [
+                "scikit-learn Model Evaluation (https://scikit-learn.org/stable/modules/model_evaluation.html)",
+                "StatQuest Video Index (https://statquest.org/video-index/)"
+              ],
+              "tags": ["evaluation", "metrics"]
             }
           ]
         },
         {
           "week": 10,
           "title": "Trees, Ensembles & Gradient Boosting",
-          "goal": "Master the strongest tabular ML family used in industry interviews and competitions.",
+          "goal": "Master the highest-ROI tabular ML algorithms used across real industry production systems and interviews.",
           "tasks": [
             {
               "id": "W10-T1",
-              "title": "Decision Trees, overfitting, pruning, and Random Forests",
+              "title": "Decision Trees, Gini/entropy, overfitting, pruning, and Random Forests",
               "hours": 4.0,
               "category": "concept",
-              "deliverable": "Compare Decision Tree vs Random Forest bias/variance behavior.",
-              "resources": ["StatQuest: Random Forests"],
-              "tags": ["trees", "ensembles"]
+              "deliverable": "Done when: a validation-curve plot compares `max_depth` for Decision Tree vs Random Forest, reporting train/val gap and explaining bagging variance reduction in Markdown.",
+              "resources": [
+                "scikit-learn Ensembles Guide (https://scikit-learn.org/stable/modules/ensemble.html)",
+                "StatQuest Video Index (https://statquest.org/video-index/)"
+              ],
+              "tags": ["trees", "ensembles", "random-forest"]
             },
             {
               "id": "W10-T2",
-              "title": "Gradient Boosting: XGBoost and LightGBM fundamentals",
+              "title": "Gradient Boosting: XGBoost and LightGBM fundamentals + early stopping",
               "hours": 5.0,
               "category": "practice",
-              "deliverable": "Train and benchmark Logistic/Linear, Random Forest, and XGBoost.",
-              "resources": ["Kaggle Learn: Intermediate ML", "StatQuest: XGBoost"],
-              "tags": ["xgboost", "boosting"]
+              "deliverable": "Done when: a single benchmark table compares Baseline, Linear/Logistic, Random Forest, XGBoost, and LightGBM on identical CV folds (primary metric, std dev, training time, inference latency).",
+              "resources": [
+                "Kaggle Learn: Intermediate ML (https://www.kaggle.com/learn/intermediate-machine-learning)",
+                "XGBoost Documentation (https://xgboost.readthedocs.io/en/stable/)",
+                "LightGBM Documentation (https://lightgbm.readthedocs.io/en/stable/)"
+              ],
+              "tags": ["xgboost", "lightgbm", "boosting"]
             },
             {
               "id": "W10-T3",
-              "title": "Hyperparameter tuning (Grid/RandomizedSearch) & cross-validation",
+              "title": "Cross-validation strategies & hyperparameter tuning (RandomizedSearchCV / Optuna)",
               "hours": 3.0,
               "category": "practice",
-              "deliverable": "Use StratifiedKFold + RandomizedSearchCV and log fold scores.",
-              "resources": ["scikit-learn Cross-Validation docs"],
+              "deliverable": "Done when: `StratifiedKFold(n_splits=5)` + `RandomizedSearchCV` (or Optuna) runs without leakage, logs all trial scores, and improves held-out CV mean over default params.",
+              "resources": [
+                "scikit-learn Cross-Validation (https://scikit-learn.org/stable/modules/cross_validation.html)",
+                "scikit-learn Hyperparameter Tuning (https://scikit-learn.org/stable/modules/grid_search.html)"
+              ],
               "tags": ["tuning", "validation"]
             }
           ]
@@ -397,33 +500,42 @@
         {
           "week": 11,
           "title": "Feature Engineering, Unsupervised ML & Explainability",
-          "goal": "Improve model performance through features, clustering, and SHAP interpretation.",
+          "goal": "Lift real model accuracy via domain features, uncover structure with clustering, and explain predictions with SHAP.",
           "tasks": [
             {
               "id": "W11-T1",
-              "title": "Feature engineering: encoding, scaling, binning, date/text features",
+              "title": "Feature engineering: target/frequency encoding, ratios, binning, date & text features",
               "hours": 4.5,
               "category": "practice",
-              "deliverable": "Create 5 domain features and measure CV score improvement.",
-              "resources": ["Kaggle Learn: Feature Engineering"],
-              "tags": ["features"]
+              "deliverable": "Done when: you create 5+ domain-driven features inside an ablation table showing before/after 5-fold CV score delta for each feature group (keeping only winners).",
+              "resources": [
+                "Kaggle Learn: Feature Engineering (https://www.kaggle.com/learn/feature-engineering)",
+                "scikit-learn User Guide (https://scikit-learn.org/stable/user_guide.html)"
+              ],
+              "tags": ["features", "ablation"]
             },
             {
               "id": "W11-T2",
-              "title": "Unsupervised learning: K-Means, DBSCAN, and PCA",
+              "title": "Unsupervised learning: K-Means, DBSCAN, hierarchical clustering, and PCA",
               "hours": 4.0,
               "category": "practice",
-              "deliverable": "Segment customers with K-Means and justify k with elbow/silhouette score.",
-              "resources": ["scikit-learn Clustering guide"],
-              "tags": ["unsupervised"]
+              "deliverable": "Done when: you segment a customer dataset using K-Means (justifying `k` with both elbow inertia and silhouette score) and compare cluster profiles in a clean summary table.",
+              "resources": [
+                "scikit-learn Clustering Guide (https://scikit-learn.org/stable/modules/clustering.html)",
+                "StatQuest Video Index (https://statquest.org/video-index/)"
+              ],
+              "tags": ["unsupervised", "clustering"]
             },
             {
               "id": "W11-T3",
-              "title": "Model interpretability with Feature Importance & SHAP basics",
+              "title": "Model interpretability with permutation importance & SHAP (global + local)",
               "hours": 3.5,
               "category": "practice",
-              "deliverable": "Generate global and local SHAP explanation plots for your best model.",
-              "resources": ["Kaggle Learn: Machine Learning Explainability"],
+              "deliverable": "Done when: you generate a SHAP beeswarm global plot and 2 local waterfall plots (1 true positive, 1 false positive/negative) and write plain-English takeaways for a non-technical stakeholder.",
+              "resources": [
+                "Kaggle Learn: ML Explainability (https://www.kaggle.com/learn/machine-learning-explainability)",
+                "SHAP Documentation (https://shap.readthedocs.io/en/latest/)"
+              ],
               "tags": ["shap", "explainability"]
             }
           ]
@@ -431,34 +543,43 @@
         {
           "week": 12,
           "title": "Month 3 Milestone Project: Tabular ML Pipeline",
-          "goal": "Ship a production-structured ML package—not just a messy notebook.",
+          "goal": "Ship a reproducible, production-structured ML Python package—not just a single throwaway notebook.",
           "tasks": [
             {
               "id": "W12-T1",
-              "title": "Design & build end-to-end Tabular ML repo (config, train, eval, predict)",
+              "title": "Build end-to-end Tabular ML package (config, train, evaluate, predict scripts)",
               "hours": 7.0,
               "category": "project",
-              "deliverable": "Modular repo saving model artifact, metrics JSON, and confusion matrix/SHAP plots.",
-              "resources": ["Kaggle Churn or House Prices dataset"],
-              "tags": ["project", "portfolio"]
+              "deliverable": "Done when: running `train.py` saves a versioned model artifact (`.joblib`), `metrics.json`, ROC/PR/confusion matrix PNGs, and SHAP plot; `predict.py` scores a fresh sample CSV end-to-end with 5+ tests.",
+              "resources": [
+                "Kaggle House Prices Dataset (https://www.kaggle.com/competitions/house-prices-advanced-regression-techniques)",
+                "DataTalksClub ML Zoomcamp (https://github.com/DataTalksClub/machine-learning-zoomcamp)"
+              ],
+              "tags": ["project", "portfolio", "tabular-ml"]
             },
             {
               "id": "W12-T2",
-              "title": "Error analysis & write clear model card / README",
+              "title": "Error analysis, calibration check & publication-grade Model Card / README",
               "hours": 2.5,
               "category": "review",
-              "deliverable": "Document baseline vs final scores, top errors, and next improvements.",
-              "resources": ["Google Model Cards overview"],
-              "tags": ["documentation", "portfolio"]
+              "deliverable": "Done when: README/Model Card reports baseline vs final CV & test scores, slice-based error analysis (top 3 failure segments), limitations, ethical risks, and reproducible commands.",
+              "resources": [
+                "Google Model Cards (https://modelcards.withgoogle.com/about)",
+                "Hugging Face Model Cards Guide (https://huggingface.co/docs/hub/en/model-cards)"
+              ],
+              "tags": ["documentation", "portfolio", "model-card"]
             },
             {
               "id": "W12-T3",
-              "title": "Classical ML interview Q&A drill",
+              "title": "Classical ML interview Q&A drill (spoken + timed)",
               "hours": 2.5,
               "category": "interview",
-              "deliverable": "Answer 20 classical ML questions aloud (bias-variance, leakage, L1/L2, bagging vs boosting).",
-              "resources": ["Personal flashcards"],
-              "tags": ["interview"]
+              "deliverable": "Done when: you record crisp 60-second spoken answers to 20 core questions (bias-variance, leakage, L1 vs L2, bagging vs boosting, class imbalance, PR-AUC vs ROC-AUC, SHAP limitations).",
+              "resources": [
+                "Google ML Crash Course (https://developers.google.com/machine-learning/crash-course)",
+                "scikit-learn User Guide (https://scikit-learn.org/stable/user_guide.html)"
+              ],
+              "tags": ["interview", "classical-ml"]
             }
           ]
         }
@@ -467,142 +588,175 @@
     {
       "month": 4,
       "title": "Deep Learning & NLP Fundamentals",
-      "focus": "PyTorch training loops, neural network best practices, NLP pipelines, embeddings, and Hugging Face Transformers.",
-      "milestone_project": "Fine-Tuned Transformer Text Classifier or Semantic Search App",
+      "focus": "Clean PyTorch training loops, regularization, transfer learning, embeddings, attention, and fine-tuned Hugging Face Transformers.",
+      "milestone_project": "Fine-Tuned DistilBERT Text Classifier benchmarked against a TF-IDF baseline (F1, confusion matrix, latency)",
       "weeks": [
         {
           "week": 13,
           "title": "Neural Networks & PyTorch Foundations",
-          "goal": "Write clean PyTorch training and evaluation loops from scratch.",
+          "goal": "Write reproducible, modular PyTorch training and evaluation loops from scratch without black-box magic.",
           "tasks": [
             {
               "id": "W13-T1",
-              "title": "PyTorch tensors, autograd, Dataset, and DataLoader",
+              "title": "PyTorch tensors, GPU/CPU device handling, autograd, Dataset, and DataLoader",
               "hours": 4.0,
               "category": "concept",
-              "deliverable": "Wrap a custom dataset in PyTorch Dataset + DataLoader.",
-              "resources": ["PyTorch Learn the Basics"],
+              "deliverable": "Done when: a custom `Dataset` + `DataLoader` batches tabular or image data with deterministic seeding, prints tensor shapes through one forward pass, and verifies gradients flow with `.backward()`.",
+              "resources": [
+                "PyTorch Learn the Basics (https://docs.pytorch.org/tutorials/beginner/basics/intro.html)",
+                "PyTorch Official Tutorials (https://docs.pytorch.org/tutorials/)"
+              ],
               "tags": ["pytorch", "deep-learning"]
             },
             {
               "id": "W13-T2",
-              "title": "MLP architecture, activations, loss functions, Adam/SGD",
+              "title": "MLP architecture, activations, loss functions, AdamW/SGD, and training loop",
               "hours": 4.0,
               "category": "practice",
-              "deliverable": "Build a reusable train_one_epoch() and evaluate() loop.",
-              "resources": ["PyTorch Tutorials", "3Blue1Brown: Neural Networks"],
-              "tags": ["pytorch"]
+              "deliverable": "Done when: you implement reusable `train_one_epoch()` and `evaluate()` functions (`model.train()`/`model.eval()`, `torch.inference_mode()`), save best checkpoint, and beat a linear baseline on FashionMNIST or tabular data.",
+              "resources": [
+                "3Blue1Brown: Neural Networks (https://www.3blue1brown.com/topics/neural-networks)",
+                "PyTorch Learn the Basics (https://docs.pytorch.org/tutorials/beginner/basics/intro.html)"
+              ],
+              "tags": ["pytorch", "training-loop"]
             },
             {
               "id": "W13-T3",
-              "title": "Regularization: dropout, weight decay, batch/layer norm, early stopping",
+              "title": "Regularization & stability: dropout, weight decay, Layer/BatchNorm, LR scheduling, early stopping",
               "hours": 4.0,
               "category": "practice",
-              "deliverable": "Log train vs val loss curves and reduce overfitting clearly.",
-              "resources": ["PyTorch docs"],
-              "tags": ["regularization"]
+              "deliverable": "Done when: an experiment plot compares baseline overfit vs regularized model (dropout + weight decay + cosine LR + early stopping) and demonstrably narrows the train-val loss gap.",
+              "resources": [
+                "Dive into Deep Learning (https://d2l.ai/)",
+                "PyTorch Official Tutorials (https://docs.pytorch.org/tutorials/)"
+              ],
+              "tags": ["regularization", "pytorch"]
             }
           ]
         },
         {
           "week": 14,
           "title": "CNNs, Transfer Learning & Classical NLP",
-          "goal": "Get practical exposure to vision transfer learning and strong NLP baselines.",
+          "goal": "Gain hands-on vision transfer-learning fluency and build strong, fast classical NLP baselines.",
           "tasks": [
             {
               "id": "W14-T1",
-              "title": "CNN intuition & transfer learning with a pretrained vision model",
+              "title": "CNN intuition & transfer learning with a pretrained vision backbone",
               "hours": 3.5,
               "category": "practice",
-              "deliverable": "Fine-tune a small pretrained ResNet/MobileNet on a tiny image dataset.",
-              "resources": ["PyTorch Transfer Learning Tutorial"],
-              "tags": ["cnn", "vision"]
+              "deliverable": "Done when: you fine-tune a small pretrained ResNet18/MobileNetV3 (frozen backbone vs unfrozen last block) on a small image dataset and report accuracy + epoch timing.",
+              "resources": [
+                "PyTorch Transfer Learning Tutorial (https://docs.pytorch.org/tutorials/beginner/transfer_learning_tutorial.html)"
+              ],
+              "tags": ["cnn", "vision", "transfer-learning"]
             },
             {
               "id": "W14-T2",
-              "title": "NLP basics: text cleaning, tokenization, bag-of-words, TF-IDF",
+              "title": "NLP basics: normalization, subword tokenization, n-grams, and TF-IDF baselines",
               "hours": 4.5,
               "category": "practice",
-              "deliverable": "Build a fast TF-IDF + Logistic Regression text classification baseline.",
-              "resources": ["scikit-learn Text Feature Extraction"],
-              "tags": ["nlp", "tfidf"]
+              "deliverable": "Done when: a leak-free `TfidfVectorizer` + `LogisticRegression` pipeline establishes a strong macro-F1 baseline on a public text classification dataset (e.g., AG News or IMDB) and saves top weighted words per class.",
+              "resources": [
+                "scikit-learn Text Feature Extraction (https://scikit-learn.org/stable/modules/feature_extraction.html)"
+              ],
+              "tags": ["nlp", "tfidf", "baseline"]
             },
             {
               "id": "W14-T3",
-              "title": "Word & sentence embeddings intuition and similarity search",
+              "title": "Dense word & sentence embeddings and semantic similarity search",
               "hours": 4.0,
               "category": "concept",
-              "deliverable": "Compute sentence embeddings and retrieve top-3 similar documents.",
-              "resources": ["Sentence-Transformers docs"],
-              "tags": ["nlp", "embeddings"]
+              "deliverable": "Done when: a script encodes 100+ short passages with `sentence-transformers`, runs cosine similarity search for 5 natural-language queries, and compares top-3 hits against keyword TF-IDF search.",
+              "resources": [
+                "Sentence-Transformers Docs (https://www.sbert.net/)"
+              ],
+              "tags": ["nlp", "embeddings", "semantic-search"]
             }
           ]
         },
         {
           "week": 15,
           "title": "Attention, Transformers & Hugging Face",
-          "goal": "Understand how Transformers work and use Hugging Face effectively.",
+          "goal": "Understand how modern Transformers work under the hood and use the Hugging Face ecosystem fluently.",
           "tasks": [
             {
               "id": "W15-T1",
-              "title": "Self-attention, multi-head attention, positional encoding, encoder vs decoder",
+              "title": "Scaled dot-product attention, multi-head attention, positional encoding, encoder vs decoder",
               "hours": 4.5,
               "category": "concept",
-              "deliverable": "Draw the Transformer block and explain Q, K, V in plain English.",
-              "resources": ["The Illustrated Transformer (Jay Alammar)", "3Blue1Brown: Attention"],
-              "tags": ["transformers", "nlp"]
+              "deliverable": "Done when: you implement single-head scaled dot-product attention in 20 lines of PyTorch, verify output shapes + softmax row sums equal 1.0, and draw an encoder vs decoder comparison diagram.",
+              "resources": [
+                "The Illustrated Transformer (https://jalammar.github.io/illustrated-transformer/)",
+                "3Blue1Brown: Neural Networks (https://www.3blue1brown.com/topics/neural-networks)"
+              ],
+              "tags": ["transformers", "attention", "nlp"]
             },
             {
               "id": "W15-T2",
-              "title": "Hugging Face ecosystem: pipelines, tokenizers, datasets, Trainer",
+              "title": "Hugging Face ecosystem: pipelines, AutoTokenizer, Datasets, and Trainer API",
               "hours": 4.5,
               "category": "practice",
-              "deliverable": "Run zero-shot, sentiment, and embedding inference using Hugging Face.",
-              "resources": ["Hugging Face NLP Course (Ch 1-3)"],
-              "tags": ["huggingface", "nlp"]
+              "deliverable": "Done when: a Colab/local script loads a Hugging Face dataset, tokenizes with dynamic padding (`DataCollatorWithPadding`), and compares zero-shot classification vs embedding similarity on 50 examples.",
+              "resources": [
+                "Hugging Face LLM Course (https://huggingface.co/learn/llm-course)",
+                "Hugging Face Transformers Training Docs (https://huggingface.co/docs/transformers/en/training)"
+              ],
+              "tags": ["huggingface", "nlp", "transformers"]
             },
             {
               "id": "W15-T3",
-              "title": "Transfer learning vs fine-tuning vs LoRA conceptual overview",
+              "title": "Decision framework: prompting vs RAG vs full fine-tuning vs LoRA/PEFT",
               "hours": 3.0,
               "category": "concept",
-              "deliverable": "Compare when to use TF-IDF, pretrained embeddings, fine-tuning, or prompting.",
-              "resources": ["Hugging Face PEFT docs"],
-              "tags": ["llm", "fine-tuning"]
+              "deliverable": "Done when: a crisp Markdown decision matrix compares cost, data required, latency, update frequency, and hallucination profile across TF-IDF, zero-shot LLM, RAG, LoRA, and full fine-tuning.",
+              "resources": [
+                "Hugging Face PEFT / LoRA Docs (https://huggingface.co/docs/peft/en/index)",
+                "Hugging Face LLM Course (https://huggingface.co/learn/llm-course)"
+              ],
+              "tags": ["llm", "lora", "fine-tuning"]
             }
           ]
         },
         {
           "week": 16,
           "title": "Month 4 Milestone Project: NLP / Transformer App",
-          "goal": "Ship a strong NLP portfolio project comparing a classical baseline against a Transformer.",
+          "goal": "Ship a benchmarked NLP portfolio repo proving you know when Transformers beat classical baselines—and at what cost.",
           "tasks": [
             {
               "id": "W16-T1",
-              "title": "Fine-tune a small pretrained Transformer (e.g., DistilBERT) on a text task",
+              "title": "Fine-tune DistilBERT (or small encoder) on a real text classification task",
               "hours": 6.5,
               "category": "project",
-              "deliverable": "Compare TF-IDF baseline vs DistilBERT (F1, confusion matrix, latency).",
-              "resources": ["Hugging Face Course", "Google Colab free GPU"],
-              "tags": ["project", "nlp", "portfolio"]
+              "deliverable": "Done when: a reproducible Colab/script fine-tunes DistilBERT on a split dataset and prints a side-by-side table comparing TF-IDF vs DistilBERT (macro-F1, per-class precision/recall, p50/p95 CPU latency, model size).",
+              "resources": [
+                "Hugging Face LLM Course (https://huggingface.co/learn/llm-course)",
+                "Google Colab Free GPU (https://colab.research.google.com/)"
+              ],
+              "tags": ["project", "nlp", "portfolio", "transformers"]
             },
             {
               "id": "W16-T2",
-              "title": "Package inference script, error analysis, and clean README",
+              "title": "Package single-command inference CLI, error gallery, and portfolio README",
               "hours": 3.0,
               "category": "review",
-              "deliverable": "GitHub repo with single-command inference and error examples.",
-              "resources": ["Personal GitHub repo"],
-              "tags": ["portfolio"]
+              "deliverable": "Done when: GitHub repo supports `python predict.py --text \"...\"`, shows confusion matrix + 10 annotated misclassifications, pins dependencies, and has passing smoke tests.",
+              "resources": [
+                "Hugging Face Model Cards Guide (https://huggingface.co/docs/hub/en/model-cards)",
+                "Make a README Guide (https://www.makeareadme.com/)"
+              ],
+              "tags": ["portfolio", "inference", "nlp"]
             },
             {
               "id": "W16-T3",
               "title": "Deep Learning & NLP interview drill",
               "hours": 2.5,
               "category": "interview",
-              "deliverable": "Answer 15 questions on backprop, overfitting, embeddings, and attention.",
-              "resources": ["Personal flashcards"],
-              "tags": ["interview"]
+              "deliverable": "Done when: you write and rehearse answers to 15 core questions (backprop, LayerNorm vs BatchNorm, vanishing/exploding gradients, BPE tokenization, cosine vs dot attention, LoRA mechanics, class-imbalanced fine-tuning).",
+              "resources": [
+                "The Illustrated Transformer (https://jalammar.github.io/illustrated-transformer/)",
+                "Dive into Deep Learning (https://d2l.ai/)"
+              ],
+              "tags": ["interview", "deep-learning", "nlp"]
             }
           ]
         }
@@ -611,142 +765,179 @@
     {
       "month": 5,
       "title": "LLMs, RAG & Applied AI Engineering",
-      "focus": "Prompt engineering, structured outputs, RAG pipelines, LLM evaluation, FastAPI serving, and Docker.",
-      "milestone_project": "Production-Style RAG Assistant with FastAPI, Automated Evals, and Docker",
+      "focus": "Prompt versioning, Pydantic structured outputs, safe tool calling, hybrid RAG, automated evals, guardrails, FastAPI, and Docker Compose.",
+      "milestone_project": "Dockerized Production-Style RAG Service (FastAPI + hybrid retrieval + citations + automated eval table + CI tests)",
       "weeks": [
         {
           "week": 17,
           "title": "Modern LLM Application Engineering",
-          "goal": "Build reliable, testable LLM workflows with structured outputs and tool calling.",
+          "goal": "Build reliable, testable, schema-validated LLM pipelines with structured outputs and safe tool calling.",
           "tasks": [
             {
               "id": "W17-T1",
-              "title": "Prompt design patterns, system instructions, few-shot, chain-of-thought",
+              "title": "Prompt engineering as software: system prompts, few-shot, CoT, and prompt versioning",
               "hours": 3.5,
               "category": "concept",
-              "deliverable": "Build a prompt template module comparing 3 prompt versions on 10 test inputs.",
-              "resources": ["Prompt Engineering Guide"],
-              "tags": ["llm", "prompting"]
+              "deliverable": "Done when: a versioned prompt module tests 3 prompt strategies on 12 fixed input cases (including edge/ambiguous cases) and logs pass-rate and token usage to a Markdown comparison table.",
+              "resources": [
+                "Prompt Engineering Guide (https://www.promptingguide.ai/)",
+                "Anthropic Engineering Blog (https://www.anthropic.com/engineering)"
+              ],
+              "tags": ["llm", "prompting", "testing"]
             },
             {
               "id": "W17-T2",
-              "title": "Structured JSON outputs, schema validation (Pydantic), and error handling",
+              "title": "Structured JSON outputs with Pydantic schema validation, retries, and fallbacks (free-tier API or local Ollama)",
               "hours": 4.5,
               "category": "practice",
-              "deliverable": "Extract validated JSON entities from raw text with retries/fallbacks.",
-              "resources": ["Pydantic docs", "Model provider API quickstart"],
-              "tags": ["llm", "pydantic"]
+              "deliverable": "Done when: an extractor turns 10 messy unstructured texts into strict Pydantic models (using a free-tier API or local Ollama) with automatic retry on validation error, deterministic fallback on failure, and unit tests mocking invalid JSON.",
+              "resources": [
+                "Pydantic Documentation (https://docs.pydantic.dev/latest/)",
+                "OpenAI Structured Outputs Guide (https://platform.openai.com/docs/guides/structured-outputs)",
+                "Ollama Local LLMs (https://ollama.com/)"
+              ],
+              "tags": ["llm", "pydantic", "structured-outputs"]
             },
             {
               "id": "W17-T3",
-              "title": "Function/tool calling and simple agent loop fundamentals",
+              "title": "Function/tool calling and bounded agent loops (max steps, timeouts, allowlists)",
               "hours": 4.0,
               "category": "practice",
-              "deliverable": "Build a safe 2-tool assistant (e.g., calculator + local doc lookup).",
-              "resources": ["Provider tool-calling docs"],
-              "tags": ["agents", "tools"]
+              "deliverable": "Done when: a safe 2-tool assistant (calculator + local document search, runnable on Gemini free tier or local Ollama) validates tool arguments via Pydantic, enforces a max-iteration cap and tool allowlist, and logs every tool trace.",
+              "resources": [
+                "Building Effective Agents (https://www.anthropic.com/engineering/building-effective-agents)",
+                "Gemini Function Calling Docs (https://ai.google.dev/gemini-api/docs/function-calling)",
+                "Ollama Local LLMs (https://ollama.com/)"
+              ],
+              "tags": ["agents", "tools", "llm"]
             }
           ]
         },
         {
           "week": 18,
           "title": "RAG (Retrieval-Augmented Generation)",
-          "goal": "Design accurate, grounded document Q&A pipelines instead of blind LLM wrappers.",
+          "goal": "Architect accurate, cited, hybrid-retrieval document Q&A pipelines instead of brittle LLM wrappers.",
           "tasks": [
             {
               "id": "W18-T1",
-              "title": "Document ingestion, chunking strategies, and metadata tagging",
+              "title": "Document ingestion, structure-aware chunking, overlap tuning, and rich metadata",
               "hours": 4.0,
               "category": "practice",
-              "deliverable": "Implement a chunker with overlap and source-page metadata.",
-              "resources": ["LangChain/LlamaIndex conceptual docs"],
-              "tags": ["rag", "chunking"]
+              "deliverable": "Done when: an ingestion pipeline parses PDF/Markdown docs into chunks carrying `doc_id`, `source`, `section`, and `page` metadata, and compares 2 chunk sizes (`300` vs `600` tokens) on retrieval sanity checks.",
+              "resources": [
+                "LlamaIndex RAG Concepts (https://docs.llamaindex.ai/en/stable/)",
+                "Hugging Face Open-Source AI Cookbook (https://huggingface.co/learn/cookbook/index)"
+              ],
+              "tags": ["rag", "chunking", "ingestion"]
             },
             {
               "id": "W18-T2",
-              "title": "Vector databases (FAISS/Chroma) & hybrid retrieval (BM25 + dense)",
+              "title": "Vector stores (FAISS/Chroma) & hybrid retrieval (BM25 + dense + RRF fusion)",
               "hours": 4.5,
               "category": "practice",
-              "deliverable": "Build a local vector index and inspect top-k retrieved chunks.",
-              "resources": ["FAISS wiki", "Chroma docs"],
-              "tags": ["rag", "vector-db"]
+              "deliverable": "Done when: a local index supports dense search, BM25 keyword search, and Reciprocal Rank Fusion (RRF), plus a comparison table showing Hit@5 improvement of hybrid vs dense-only on 10 queries.",
+              "resources": [
+                "FAISS Wiki (https://github.com/facebookresearch/faiss/wiki)",
+                "Chroma Documentation (https://docs.trychroma.com/)"
+              ],
+              "tags": ["rag", "vector-db", "hybrid-search"]
             },
             {
               "id": "W18-T3",
-              "title": "Grounded generation, citations, and 'I don't know' fallback",
+              "title": "Grounded generation, inline source citations, reranking, and abstention fallback",
               "hours": 3.5,
               "category": "practice",
-              "deliverable": "Return answers with source citations and reject out-of-scope questions.",
-              "resources": ["RAG architecture articles"],
-              "tags": ["rag", "grounding"]
+              "deliverable": "Done when: responses cite exact `[doc:chunk]` IDs verified to exist in retrieved context, and 5 out-of-scope questions cleanly trigger the \"I don't know based on the provided documents\" fallback.",
+              "resources": [
+                "Hugging Face Open-Source AI Cookbook (https://huggingface.co/learn/cookbook/index)",
+                "Sentence-Transformers Cross-Encoders (https://www.sbert.net/)"
+              ],
+              "tags": ["rag", "grounding", "citations"]
             }
           ]
         },
         {
           "week": 19,
           "title": "LLM Evaluation, Guardrails & FastAPI",
-          "goal": "Measure quality objectively and expose AI pipelines as clean web APIs.",
+          "goal": "Measure RAG quality objectively, harden against LLM security risks, and expose services via FastAPI.",
           "tasks": [
             {
               "id": "W19-T1",
-              "title": "Build a golden eval dataset & RAG/LLM metrics (faithfulness, relevance, recall@k)",
+              "title": "Golden eval dataset & automated RAG metrics (Recall@k, MRR, faithfulness, answer relevance)",
               "hours": 4.5,
               "category": "practice",
-              "deliverable": "Create 20 Q&A eval pairs and an automated evaluation script.",
-              "resources": ["Ragas docs", "OpenAI Evals guide"],
-              "tags": ["evals", "rag"]
+              "deliverable": "Done when: a versioned 25-item golden Q&A JSON dataset (including 5 unanswerable questions) runs through an automated eval script outputting Recall@5, MRR, abstention accuracy, and faithfulness scores.",
+              "resources": [
+                "Ragas Documentation (https://docs.ragas.io/en/stable/)",
+                "OpenAI Evals Guide (https://platform.openai.com/docs/guides/evals)"
+              ],
+              "tags": ["evals", "rag", "metrics"]
             },
             {
               "id": "W19-T2",
-              "title": "Guardrails: prompt injection basics, PII scrubbing, latency & cost logging",
+              "title": "Guardrails & observability: OWASP LLM Top 10, prompt injection tests, PII masking, cost logs",
               "hours": 3.0,
               "category": "concept",
-              "deliverable": "Add token/latency logging and input length checks to your app.",
-              "resources": ["OWASP Top 10 for LLM Apps"],
-              "tags": ["security", "observability"]
+              "deliverable": "Done when: middleware enforces max input length, flags basic email/phone PII patterns, blocks 3 prompt-injection test strings, and logs per-request latency (ms), tokens, and estimated USD cost as structured JSON.",
+              "resources": [
+                "OWASP Top 10 for LLM Apps (https://owasp.org/www-project-top-10-for-large-language-model-applications/)"
+              ],
+              "tags": ["security", "guardrails", "observability"]
             },
             {
               "id": "W19-T3",
-              "title": "Serve your ML/NLP/RAG model using FastAPI + Pydantic",
+              "title": "Serve ML/NLP/RAG pipelines via FastAPI + Pydantic + OpenAPI docs",
               "hours": 4.5,
               "category": "practice",
-              "deliverable": "REST API with /health and /predict (or /ask) endpoints and auto Swagger docs.",
-              "resources": ["FastAPI official tutorial"],
-              "tags": ["fastapi", "deployment"]
+              "deliverable": "Done when: FastAPI exposes `/health`, `/ready`, and `/ask` (or `/predict`) with strict request/response schemas, timeout handling, clean 4xx/5xx errors, and 5 passing `TestClient` tests.",
+              "resources": [
+                "FastAPI Official Tutorial (https://fastapi.tiangolo.com/tutorial/)",
+                "Pydantic Documentation (https://docs.pydantic.dev/latest/)"
+              ],
+              "tags": ["fastapi", "api", "deployment"]
             }
           ]
         },
         {
           "week": 20,
           "title": "Month 5 Capstone: Dockerized RAG / AI API",
-          "goal": "Deliver your flagship applied AI portfolio project ready to show recruiters.",
+          "goal": "Deliver your flagship applied AI engineering repo—built to survive a senior engineer's code review.",
           "tasks": [
             {
               "id": "W20-T1",
-              "title": "Containerize your FastAPI RAG service with Docker & .env config",
+              "title": "Containerize FastAPI RAG service with multi-stage Dockerfile & Docker Compose",
               "hours": 4.5,
               "category": "project",
-              "deliverable": "Working Dockerfile + docker-compose.yml (no hardcoded secrets!).",
-              "resources": ["Docker Get Started guide"],
-              "tags": ["docker", "project"]
+              "deliverable": "Done when: `docker compose up --build` starts cleanly with a non-root user, healthcheck, `.env.example` (zero hardcoded secrets), and serves a verified `curl /ask` response end-to-end.",
+              "resources": [
+                "Docker Get Started Guide (https://docs.docker.com/get-started/)",
+                "Docker Compose Docs (https://docs.docker.com/compose/)"
+              ],
+              "tags": ["docker", "project", "devops"]
             },
             {
               "id": "W20-T2",
-              "title": "Integrate evaluation report, tests, and architecture diagram",
+              "title": "Ship capstone polish: eval table, unit/integration tests, Mermaid diagram & demo",
               "hours": 5.0,
               "category": "project",
-              "deliverable": "GitHub repo with passing tests, eval table, Mermaid diagram, and demo GIF/screenshots.",
-              "resources": ["Mermaid docs"],
-              "tags": ["portfolio", "project"]
+              "deliverable": "Done when: GitHub repo displays a Mermaid architecture diagram, automated eval metrics table (baseline dense vs hybrid + rerank), passing pytest suite, cost/latency benchmarks, and a 60-second demo GIF or screenshots.",
+              "resources": [
+                "Mermaid Documentation (https://mermaid.js.org/intro/)",
+                "Make a README Guide (https://www.makeareadme.com/)"
+              ],
+              "tags": ["portfolio", "project", "flagship"]
             },
             {
               "id": "W20-T3",
-              "title": "LLM & RAG interview practice",
+              "title": "LLM, RAG & Agentic AI interview drill",
               "hours": 2.5,
               "category": "interview",
-              "deliverable": "Prepare crisp explanations of chunking tradeoffs, hallucination mitigation, and evals.",
-              "resources": ["Personal notes"],
-              "tags": ["interview"]
+              "deliverable": "Done when: you record crisp 2-minute system explanations covering chunking tradeoffs, hybrid search + RRF, hallucination mitigation, RAG eval metrics, tool-calling safety, and cost/latency optimization.",
+              "resources": [
+                "Prompt Engineering Guide (https://www.promptingguide.ai/)",
+                "Building Effective Agents (https://www.anthropic.com/engineering/building-effective-agents)"
+              ],
+              "tags": ["interview", "llm", "rag"]
             }
           ]
         }
@@ -755,151 +946,190 @@
     {
       "month": 6,
       "title": "MLOps, System Design & Job Readiness",
-      "focus": "CI/CD, experiment tracking, ML system design, DSA refresher, portfolio polish, resume, mock interviews, and applications.",
-      "milestone_project": "Job-Ready AI/ML Portfolio (3-4 Strong Repos) + Active Interview Pipeline",
+      "focus": "MLflow tracking, GitHub Actions CI/CD, drift monitoring, Python/SQL DSA, ML system design, portfolio branding, and active interviewing.",
+      "milestone_project": "Job-Ready AI/ML Portfolio (3–4 Polished Repos) + ATS Resume + Active Application & Mock Interview Pipeline",
       "weeks": [
         {
           "week": 21,
           "title": "MLOps Essentials & CI/CD",
-          "goal": "Show employers you can ship and maintain ML systems reliably.",
+          "goal": "Prove to hiring managers you can ship, version, test, and monitor ML systems reliably—not just train models once.",
           "tasks": [
             {
               "id": "W21-T1",
-              "title": "Experiment tracking with MLflow (runs, params, metrics, model registry)",
+              "title": "Experiment tracking & model registry with MLflow",
               "hours": 4.0,
               "category": "practice",
-              "deliverable": "Log 5 runs from your Month 3 or Month 4 project into local MLflow UI.",
-              "resources": ["MLflow Quickstart"],
-              "tags": ["mlops", "mlflow"]
+              "deliverable": "Done when: 5+ runs from your Month 3 or Month 4 project log params, CV/test metrics, confusion matrix artifact, and register the winning model version inside local MLflow UI with a screenshot in README.",
+              "resources": [
+                "MLflow Documentation (https://mlflow.org/docs/latest/index.html)"
+              ],
+              "tags": ["mlops", "mlflow", "experiment-tracking"]
             },
             {
               "id": "W21-T2",
-              "title": "CI/CD automation with GitHub Actions (linting + unit tests)",
+              "title": "CI/CD automation with GitHub Actions (ruff lint + pytest + Docker build check)",
               "hours": 4.0,
               "category": "practice",
-              "deliverable": "Add a working .github/workflows/ci.yml running ruff/pytest on every push.",
-              "resources": ["GitHub Actions Quickstart"],
-              "tags": ["mlops", "ci-cd"]
+              "deliverable": "Done when: `.github/workflows/ci.yml` runs automatically on push/PR (executing `ruff check`, `pytest`, and optionally Docker build) and shows a green passing CI badge on your flagship repo README.",
+              "resources": [
+                "GitHub Actions Quickstart (https://docs.github.com/en/actions/get-started/quickstart)",
+                "Ruff Documentation (https://docs.astral.sh/ruff/)"
+              ],
+              "tags": ["mlops", "ci-cd", "github-actions"]
             },
             {
               "id": "W21-T3",
-              "title": "Production monitoring concepts: data drift, concept drift, retraining",
+              "title": "Production monitoring: data drift, concept drift, latency SLAs, and retraining triggers",
               "hours": 4.0,
               "category": "concept",
-              "deliverable": "Write a monitoring checklist for your flagship project's README.",
-              "resources": ["Evidently AI blog: ML monitoring"],
-              "tags": ["mlops", "monitoring"]
+              "deliverable": "Done when: you generate a sample Evidently drift HTML report comparing reference vs shifted data AND add a concrete monitoring/alerting + rollback runbook section to your flagship README.",
+              "resources": [
+                "Evidently AI Documentation (https://docs.evidentlyai.com/)",
+                "Designing ML Systems Resources (https://github.com/chiphuyen/dmls-book)"
+              ],
+              "tags": ["mlops", "monitoring", "drift"]
             }
           ]
         },
         {
           "week": 22,
           "title": "DSA Refresher & ML System Design",
-          "goal": "Pass technical coding screens and system design discussions confidently.",
+          "goal": "Clear coding screens, SQL live tests, and open-ended ML system design rounds with structured thinking.",
           "tasks": [
             {
               "id": "W22-T1",
-              "title": "Python DSA basics: arrays, hash maps, strings, two pointers, Big-O",
+              "title": "Python DSA core patterns: arrays, hash maps, strings, two pointers, sliding window, Big-O",
               "hours": 5.0,
               "category": "interview",
-              "deliverable": "Solve 12 easy/medium coding problems cleanly without peeking.",
-              "resources": ["NeetCode 150 (Easy subset)", "LeetCode"],
-              "tags": ["dsa", "interview"]
+              "deliverable": "Done when: you solve 12 Easy/Medium problems cleanly without peeking, state time/space complexity aloud, and log pattern notes for every problem you stumbled on.",
+              "resources": [
+                "NeetCode Practice Roadmap (https://neetcode.io/practice)",
+                "Grind 75 Study Plan (https://www.techinterviewhandbook.org/grind75/)",
+                "LeetCode Problemset (https://leetcode.com/problemset/)"
+              ],
+              "tags": ["dsa", "python", "interview"]
             },
             {
               "id": "W22-T2",
-              "title": "ML System Design framework (requirements, data, features, model, eval, serving)",
+              "title": "ML & GenAI System Design (requirements, data, features, modeling, evals, serving, monitoring)",
               "hours": 4.0,
               "category": "interview",
-              "deliverable": "Write 2 one-page designs: Spam Classifier and Recommendation/RAG System.",
-              "resources": ["Chip Huyen: Designing ML Systems notes"],
-              "tags": ["system-design", "interview"]
+              "deliverable": "Done when: you write 2 crisp one-page design docs (1: Real-time Fraud/Spam Classifier, 2: Enterprise RAG Support Assistant) including bottlenecks, latency budgets, offline vs online metrics, and fallbacks.",
+              "resources": [
+                "ML Systems Design Guide (https://github.com/chiphuyen/machine-learning-systems-design)",
+                "Designing ML Systems Notes (https://github.com/chiphuyen/dmls-book)"
+              ],
+              "tags": ["system-design", "interview", "mlops"]
             },
             {
               "id": "W22-T3",
-              "title": "SQL & Python live-coding timed mock",
+              "title": "Timed Python & SQL live-coding mock assessment",
               "hours": 3.0,
               "category": "interview",
-              "deliverable": "Complete one 60-min timed Python + SQL practice test.",
-              "resources": ["StrataScratch / HackerRank"],
-              "tags": ["sql", "interview"]
+              "deliverable": "Done when: you complete a 60-minute closed-book timed mock (2 Python problems + 2 SQL window/join queries), review optimal solutions, and rewrite any brute-force attempt cleanly.",
+              "resources": [
+                "StrataScratch SQL & Python (https://www.stratascratch.com/)",
+                "HackerRank SQL Domain (https://www.hackerrank.com/domains/sql)"
+              ],
+              "tags": ["sql", "python", "mock-interview"]
             }
           ]
         },
         {
           "week": 23,
           "title": "Portfolio Polish, Resume & GitHub Branding",
-          "goal": "Turn your hard work into recruiter-friendly proof of skill.",
+          "goal": "Package 6 months of engineering work into recruiter-ready, quantified proof of impact.",
           "tasks": [
             {
               "id": "W23-T1",
-              "title": "Write an ATS-friendly 1-page AI/ML resume with quantified project impact",
+              "title": "Draft an ATS-friendly 1-page AI/ML resume with quantified impact bullets",
               "hours": 4.0,
               "category": "interview",
-              "deliverable": "Final PDF resume reviewed against 5 target job descriptions.",
-              "resources": ["Target JD keyword checklist"],
-              "tags": ["resume", "job-search"]
+              "deliverable": "Done when: a clean 1-page PDF resume uses Action + Tech + Metric bullets (e.g., Recall@5, F1 delta, latency), passes text-copy ATS check, and aligns keywords against 5 saved target JDs.",
+              "resources": [
+                "Tech Interview Handbook: Resume Guide (https://www.techinterviewhandbook.org/resume/)",
+                "Overleaf CV Templates (https://www.overleaf.com/latex/templates/tagged/cv)"
+              ],
+              "tags": ["resume", "job-search", "ats"]
             },
             {
               "id": "W23-T2",
-              "title": "Polish GitHub profile README + pin your top 3-4 repos",
+              "title": "Polish GitHub profile README and pin your top 3–4 flagship repositories",
               "hours": 4.0,
               "category": "project",
-              "deliverable": "Every pinned repo has: problem statement, architecture, metrics, quickstart, and demo.",
-              "resources": ["GitHub profile repo"],
-              "tags": ["portfolio", "github"]
+              "deliverable": "Done when: your GitHub profile README links directly to your live/demo repos, and every pinned repo has problem statement, architecture diagram, benchmark metrics, CI badge, license, and 3-command quickstart.",
+              "resources": [
+                "GitHub Profile README Docs (https://docs.github.com/en/account-and-profile)",
+                "Make a README Guide (https://www.makeareadme.com/)"
+              ],
+              "tags": ["portfolio", "github", "branding"]
             },
             {
               "id": "W23-T3",
-              "title": "Optimize LinkedIn profile & prepare 5 STAR behavioral stories",
+              "title": "Optimize LinkedIn profile & prepare 5 STAR behavioral engineering stories",
               "hours": 4.0,
               "category": "interview",
-              "deliverable": "Draft 5 STAR stories (debugging, trade-off, learning fast, teamwork, failure).",
-              "resources": ["Personal notes"],
-              "tags": ["behavioral", "job-search"]
+              "deliverable": "Done when: LinkedIn headline/About/Featured showcase your 2 strongest repos, and 5 written STAR stories cover debugging a tough bug, technical tradeoff, learning fast, collaboration/conflict, and a mistake + fix.",
+              "resources": [
+                "Tech Interview Handbook: Behavioral Guide (https://www.techinterviewhandbook.org/behavioral-interview/)",
+                "LinkedIn Jobs (https://www.linkedin.com/jobs/)"
+              ],
+              "tags": ["behavioral", "linkedin", "job-search"]
             }
           ]
         },
         {
           "week": 24,
           "title": "Mock Interviews, Networking & Job Applications",
-          "goal": "Launch a disciplined job search while closing remaining weak spots.",
+          "goal": "Launch a disciplined, feedback-driven job search while systematically closing remaining interview gaps.",
           "tasks": [
             {
               "id": "W24-T1",
-              "title": "Targeted applications: apply to 15-20 well-matched AI/ML, NLP, or Data/ML roles",
+              "title": "Targeted applications: apply to 15–20 well-matched AI/ML, Applied AI, or NLP roles",
               "hours": 4.0,
               "category": "interview",
-              "deliverable": "Track every application, JD, tailored resume version, and status in a sheet.",
-              "resources": ["LinkedIn Jobs, Wellfound, company career pages"],
+              "deliverable": "Done when: a tracking sheet logs company, role, JD link, resume version, date applied, referral contact, and follow-up date for all 15–20 high-fit submissions.",
+              "resources": [
+                "LinkedIn Jobs (https://www.linkedin.com/jobs/)",
+                "Wellfound Startup Jobs (https://wellfound.com/)"
+              ],
               "tags": ["applications", "job-search"]
             },
             {
               "id": "W24-T2",
-              "title": "Cold outreach & referrals (10 thoughtful messages to engineers/hiring managers)",
+              "title": "Cold outreach & referral requests (10 concise, project-first messages)",
               "hours": 2.5,
               "category": "interview",
-              "deliverable": "Send personalized messages linking directly to your flagship project demo.",
-              "resources": ["LinkedIn"],
-              "tags": ["networking", "job-search"]
+              "deliverable": "Done when: 10 tailored messages to engineers/hiring managers stay under 100 words, reference something specific about their team/product, and include a direct link to your flagship RAG/ML demo.",
+              "resources": [
+                "LinkedIn Jobs (https://www.linkedin.com/jobs/)",
+                "Tech Interview Handbook (https://www.techinterviewhandbook.org/)"
+              ],
+              "tags": ["networking", "referrals", "job-search"]
             },
             {
               "id": "W24-T3",
-              "title": "Complete 2 full mock interviews (1 ML/project deep-dive + 1 coding/SQL)",
+              "title": "Complete 2 full mock interviews (1 ML/project deep-dive + 1 coding/SQL screen)",
               "hours": 3.5,
               "category": "interview",
-              "deliverable": "Record weak areas and create a 2-week targeted revision list.",
-              "resources": ["Peer mock / Pramp / self-recording"],
-              "tags": ["mock-interview"]
+              "deliverable": "Done when: both mocks are completed (peer or recorded self-review), scored against a rubric (correctness, clarity, tradeoffs, edge cases), and distilled into a prioritized 2-week revision list.",
+              "resources": [
+                "Pramp Mock Interviews (https://www.pramp.com/)",
+                "interviewing.io (https://interviewing.io/)"
+              ],
+              "tags": ["mock-interview", "interview"]
             },
             {
               "id": "W24-T4",
-              "title": "Final roadmap retrospective & ongoing post-6-month plan",
+              "title": "Final roadmap retrospective & post-6-month specialization plan",
               "hours": 2.0,
               "category": "review",
-              "deliverable": "Run `python planner.py export --out ROADMAP.md` and celebrate finishing 6 months!",
-              "resources": ["aiml-planner CLI"],
-              "tags": ["review", "milestone"]
+              "deliverable": "Done when: you export final progress (`python planner.py export --out ROADMAP.md`), archive metrics across all 6 months, and pick 1 post-month-6 track (MLOps/infra, fine-tuning/post-training, or evals/agents).",
+              "resources": [
+                "AI Engineer Roadmap (https://roadmap.sh/ai-engineer)",
+                "Hugging Face LLM Course (https://huggingface.co/learn/llm-course)"
+              ],
+              "tags": ["review", "milestone", "retrospective"]
             }
           ]
         }

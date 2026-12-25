@@ -83,9 +83,12 @@ class StudyPlan:
         return tasks
 
     def find_task(self, task_id: str) -> Task | None:
-        """Find a task by its unique ID."""
+        """Find a task by its unique ID (case-insensitive)."""
+        needle = task_id.strip().lower()
+        if not needle:
+            return None
         for task in self.all_tasks():
-            if task.id.lower() == task_id.lower():
+            if task.id.lower() == needle:
                 return task
         return None
 
@@ -132,10 +135,22 @@ class ProgressEntry:
 
     @classmethod
     def from_dict(cls, data: dict[str, Any]) -> ProgressEntry:
+        if not isinstance(data, dict):
+            raise ValueError("Progress entry must be a JSON object.")
+        for required in ("task_id", "status", "updated_at"):
+            if required not in data or not str(data[required]).strip():
+                raise ValueError(f"Progress entry missing required field '{required}'.")
+        try:
+            status = TaskStatus(data["status"])
+        except ValueError as exc:
+            allowed = ", ".join(s.value for s in TaskStatus)
+            raise ValueError(
+                f"Invalid task status '{data['status']}' (expected one of: {allowed})."
+            ) from exc
         return cls(
-            task_id=str(data["task_id"]),
-            status=TaskStatus(data["status"]),
-            updated_at=str(data["updated_at"]),
+            task_id=str(data["task_id"]).strip(),
+            status=status,
+            updated_at=str(data["updated_at"]).strip(),
             notes=str(data.get("notes", "")),
         )
 
@@ -178,3 +193,7 @@ class ProgressSummary:
     completion_pct: float
     current_week: int
     month_breakdown: list[dict[str, Any]] = field(default_factory=list)
+    streak_days: int = 0
+    category_breakdown: dict[str, dict[str, Any]] = field(default_factory=dict)
+    last_updated: str | None = None
+    estimated_finish_date: str | None = None

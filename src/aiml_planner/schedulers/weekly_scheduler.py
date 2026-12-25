@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import math
 from datetime import date, timedelta
 
 from aiml_planner.core.interfaces import SchedulerStrategy
@@ -19,9 +20,9 @@ class WeeklyBudgetScheduler(SchedulerStrategy):
         daily_hours: float,
         study_days_per_week: int,
     ) -> list[ScheduleSlot]:
-        if daily_hours <= 0:
-            raise ValueError("daily_hours must be greater than 0.")
-        if not (1 <= study_days_per_week <= 7):
+        if isinstance(daily_hours, bool) or not math.isfinite(daily_hours) or daily_hours <= 0:
+            raise ValueError("daily_hours must be a finite number greater than 0.")
+        if isinstance(study_days_per_week, bool) or not (1 <= study_days_per_week <= 7):
             raise ValueError("study_days_per_week must be between 1 and 7.")
 
         pending_tasks = [

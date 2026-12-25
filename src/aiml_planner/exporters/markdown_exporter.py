@@ -2,8 +2,13 @@
 
 from __future__ import annotations
 
+import re
+
 from aiml_planner.core.interfaces import ReportExporter
 from aiml_planner.models import ProgressEntry, ProgressSummary, StudyPlan, TaskStatus
+
+_LABELED_URL_RE = re.compile(r"^(.*?)\s*\((https?://[^\s)]+)\)\s*$")
+_BARE_URL_RE = re.compile(r"(https?://[^\s)]+)")
 
 
 class MarkdownReportExporter(ReportExporter):
@@ -27,12 +32,23 @@ class MarkdownReportExporter(ReportExporter):
             f"({summary.completion_pct:.1f}%) | {summary.completed_hours:.1f} hrs done, "
             f"{summary.remaining_hours:.1f} hrs remaining",
             f"- **Current Week:** Week {summary.current_week}",
-            "",
-            "## Progress Overview",
-            "",
-            "| Month | Focus Area | Tasks Done | Hours | Progress |",
-            "| :--- | :--- | :---: | :---: | :---: |",
+            f"- **Study Streak:** {summary.streak_days} day(s)",
         ]
+
+        if summary.estimated_finish_date:
+            lines.append(f"- **Estimated Finish Date:** {summary.estimated_finish_date}")
+        if summary.last_updated:
+            lines.append(f"- **Last Updated:** {summary.last_updated}")
+
+        lines.extend(
+            [
+                "",
+                "## Progress Overview",
+                "",
+                "| Month | Focus Area | Tasks Done | Hours | Progress |",
+                "| :--- | :--- | :---: | :---: | :---: |",
+            ]
+        )
 
         for row in summary.month_breakdown:
             lines.append(
@@ -41,6 +57,24 @@ class MarkdownReportExporter(ReportExporter):
                 f"{row['hours_done']:.1f}/{row['hours_total']:.1f}h | "
                 f"{row['completion_pct']:.1f}% |"
             )
+
+        if summary.category_breakdown:
+            lines.extend(
+                [
+                    "",
+                    "### Hours by Category",
+                    "",
+                    "| Category | Tasks Done | Hours | Progress |",
+                    "| :--- | :---: | :---: | :---: |",
+                ]
+            )
+            for category, row in summary.category_breakdown.items():
+                lines.append(
+                    f"| {category.capitalize()} | "
+                    f"{row['completed_tasks']}/{row['total_tasks']} | "
+                    f"{row['hours_done']:.1f}/{row['hours_total']:.1f}h | "
+                    f"{row['completion_pct']:.1f}% |"
+                )
 
         lines.extend(["", "---", ""])
 
@@ -75,7 +109,7 @@ class MarkdownReportExporter(ReportExporter):
                     if task.deliverable:
                         lines.append(f"  - Deliverable: {task.deliverable}")
                     if task.resources:
-                        res_text = " | ".join(task.resources)
+                        res_text = " | ".join(_format_resource_link(r) for r in task.resources)
                         lines.append(f"  - Resources: {res_text}")
                     if entry and entry.notes:
                         lines.append(f"  - Notes: {entry.notes}")
@@ -91,3 +125,19 @@ class MarkdownReportExporter(ReportExporter):
             ]
         )
         return "\n".join(lines)
+
+
+def _format_resource_link(resource: str) -> str:
+    """Convert 'Label (https://...)' or inline http(s) URLs to Markdown links."""
+    text = resource.strip()
+    match = _LABELED_URL_RE.match(text)
+    if match:
+        label = match.group(1).strip() or match.group(2)
+        url = match.group(2)
+        return f"[{label}]({url})"
+
+    def _replace_bare(url_match: re.Match[str]) -> str:
+        url = url_match.group(1)
+        return f"[{url}]({url})"
+
+    return _BARE_URL_RE.sub(_replace_bare, text)

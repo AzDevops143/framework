@@ -1,13 +1,21 @@
-"""Unit tests for the aiml_planner framework."""
+"""Unit and integration tests for the aiml_planner framework."""
 
 from __future__ import annotations
 
+import csv
+import io
 import json
+import math
+import re
 import sys
 import tempfile
+import threading
 import unittest
-from datetime import date
+import urllib.request
+from contextlib import redirect_stderr, redirect_stdout
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
+from urllib.parse import urlparse
 
 ROOT = Path(__file__).resolve().parents[1]
 SRC = ROOT / "src"
@@ -17,13 +25,72 @@ if str(SRC) not in sys.path:
 from aiml_planner import (  # noqa: E402
     PlanConfig,
     PluginRegistry,
+    ProgressEntry,
+    ProgressSummary,
     ReportExporter,
+    TaskCategory,
     TaskStatus,
     build_default_registry,
     load_config,
 )
 from aiml_planner.cli import main as cli_main  # noqa: E402
+from aiml_planner.exporters.csv_exporter import CSV_COLUMNS, CsvReportExporter  # noqa: E402
+from aiml_planner.exporters.markdown_exporter import _format_resource_link  # noqa: E402
+from aiml_planner.providers.json_provider import JsonRoadmapProvider  # noqa: E402
+from aiml_planner.schedulers.weekly_scheduler import WeeklyBudgetScheduler  # noqa: E402
+from aiml_planner.storage.json_storage import JsonStorageBackend  # noqa: E402
 from aiml_planner.web import create_server  # noqa: E402
+
+_URL_IN_TEXT_RE = re.compile(r"https?://[^\s)]+")
+
+
+def _minimal_roadmap(**overrides) -> dict:
+    roadmap = {
+        "name": "Test Roadmap",
+        "version": "1.0.0",
+        "description": "Mini test plan",
+        "target_role": "ML Engineer",
+        "duration_months": 1,
+        "months": [
+            {
+                "month": 1,
+                "title": "Month One",
+                "focus": "Foundations",
+                "milestone_project": "Starter CLI",
+                "weeks": [
+                    {
+                        "week": 1,
+                        "title": "Week One",
+                        "goal": "Ship starter",
+                        "tasks": [
+                            {
+                                "id": "W01-T1",
+                                "title": "Setup env",
+                                "hours": 2.0,
+                                "category": "practice",
+                                "deliverable": "Working venv",
+                                "resources": [
+                                    "Python Docs (https://docs.python.org/3/tutorial/)",
+                                    "Local README note",
+                                ],
+                                "tags": ["python"],
+                            }
+                        ],
+                    }
+                ],
+            }
+        ],
+    }
+    roadmap.update(overrides)
+    return roadmap
+
+
+def _run_cli(argv: list[str]) -> tuple[int, str, str]:
+    stdout_buf = io.StringIO()
+    stderr_buf = io.StringIO()
+    with redirect_stdout(stdout_buf), redirect_stderr(stderr_buf):
+        code = cli_main(argv)
+    return code, stdout_buf.getvalue(), stderr_buf.getvalue()
 
 
 class TestRoadmapAndEngine(unittest.TestCase):
@@ -48,17 +115,41 @@ class TestRoadmapAndEngine(unittest.TestCase):
         self.assertEqual(len(plan.months), 6)
         self.assertEqual(plan.total_weeks, 24)
         self.assertAlmostEqual(plan.total_hours, 288.0, places=1)
+        seen_ids: set[str] = set()
         for month in plan.months:
             for week in month.weeks:
                 w_hours = sum(t.hours for t in week.tasks)
-                self.assertAlmostEqual(w_hours, 12.0, places=1, msg=f"Week {week.week} hours != 12.0")
+                self.assertAlmostEqual(
+                    w_hours, 12.0, places=1, msg=f"Week {week.week} hours != 12.0"
+                )
+                for task in week.tasks:
+                    self.assertRegex(task.id, r"^W\d{2}-T\d+$")
+                    self.assertNotIn(task.id.lower(), seen_ids)
+                    seen_ids.add(task.id.lower())
 
-    def test_mark_done_skip_todo_and_summary(self) -> None:
+    def test_roadmap_resource_urls_are_well_formed(self) -> None:
+        # Works smoothly whether resources are "Label (https://...)" or plain strings.
+        for task in self.engine.plan.all_tasks():
+            for resource in task.resources:
+                self.assertTrue(resource.strip(), f"Empty resource in {task.id}")
+                for match in _URL_IN_TEXT_RE.findall(resource):
+                    parsed = urlparse(match)
+                    self.assertIn(parsed.scheme, ("http", "https"), f"Bad scheme in {task.id}: {match}")
+                    self.assertTrue(parsed.netloc, f"Missing host in {task.id}: {match}")
+                    self.assertIn(".", parsed.netloc, f"Suspicious host in {task.id}: {match}")
+
+    def test_mark_done_skip_todo_case_insensitive_and_summary(self) -> None:
         initial = self.engine.get_summary()
         self.assertEqual(initial.completed_tasks, 0)
         self.assertEqual(initial.current_week, 1)
+        self.assertEqual(initial.streak_days, 0)
+        self.assertIsNone(initial.last_updated)
+        self.assertIsNotNone(initial.estimated_finish_date)
 
-        self.engine.mark_task("W01-T1", TaskStatus.DONE, notes="Completed setup")
+        self.engine.mark_task("w01-t1", TaskStatus.DONE, notes="Completed setup")
+        self.assertEqual(self.engine.get_task_status("w01-t1"), TaskStatus.DONE)
+        self.assertEqual(self.engine.get_task_status("W01-T1"), TaskStatus.DONE)
+
         self.engine.mark_task("W01-T2", TaskStatus.SKIPPED, notes="Already know basics")
 
         updated = self.engine.get_summary()
@@ -66,23 +157,114 @@ class TestRoadmapAndEngine(unittest.TestCase):
         self.assertEqual(updated.skipped_tasks, 1)
         self.assertEqual(updated.completed_hours, 2.0)
         self.assertGreater(updated.completion_pct, 0.0)
+        self.assertEqual(updated.streak_days, 1)
+        self.assertIsNotNone(updated.last_updated)
+        self.assertEqual(set(updated.category_breakdown.keys()), {c.value for c in TaskCategory})
+        for row in updated.month_breakdown:
+            self.assertIn("milestone_project", row)
+            self.assertTrue(row["milestone_project"])
 
         self.engine.mark_task("W01-T1", TaskStatus.TODO)
         reverted = self.engine.get_summary()
         self.assertEqual(reverted.completed_tasks, 0)
+        self.assertEqual(self.engine.get_task_status("W01-T1"), TaskStatus.TODO)
+
+    def test_todo_note_persists_and_clears_when_empty(self) -> None:
+        saved = self.engine.mark_task("W01-T2", TaskStatus.TODO, notes="Pre-study")
+        self.assertEqual(saved.status, TaskStatus.TODO)
+        self.assertEqual(saved.notes, "Pre-study")
+
+        progress = self.engine.get_progress()
+        self.assertIn("W01-T2", progress)
+        self.assertEqual(progress["W01-T2"].status, TaskStatus.TODO)
+        self.assertEqual(progress["W01-T2"].notes, "Pre-study")
+
+        summary = self.engine.get_summary()
+        self.assertEqual(summary.completed_tasks, 0)
+        self.assertEqual(summary.skipped_tasks, 0)
+        self.assertEqual(summary.pending_tasks, summary.total_tasks)
+        self.assertEqual(summary.streak_days, 0)
+
+        scheduled_ids = {slot.task.id for slot in self.engine.generate_schedule(date(2026, 12, 28))}
+        self.assertIn("W01-T2", scheduled_ids)
+        today_ids = [t.id for t in self.engine.get_today_tasks(daily_hours=8.0)]
+        self.assertIn("W01-T2", today_ids)
+
+        # Clearing note on TODO removes the stored entry cleanly.
+        self.engine.mark_task("W01-T2", TaskStatus.TODO, notes="")
+        self.assertNotIn("W01-T2", self.engine.get_progress())
+
+    def test_compute_streak_logic(self) -> None:
+        today = date(2026, 12, 25)
+        yesterday = today - timedelta(days=1)
+        two_days_ago = today - timedelta(days=2)
+        four_days_ago = today - timedelta(days=4)
+
+        def _entry(tid: str, d: date, status: TaskStatus = TaskStatus.DONE) -> ProgressEntry:
+            ts = datetime(d.year, d.month, d.day, 10, 0, tzinfo=timezone.utc).isoformat()
+            return ProgressEntry(task_id=tid, status=status, updated_at=ts)
+
+        # Consecutive ending today; multiple completions same day count as 1.
+        progress = {
+            "W01-T1": _entry("W01-T1", today),
+            "W01-T2": _entry("W01-T2", today),
+            "W01-T3": _entry("W01-T3", yesterday),
+            "W02-T1": _entry("W02-T1", two_days_ago),
+            "W02-T2": _entry("W02-T2", four_days_ago),
+        }
+        self.assertEqual(self.engine.compute_streak(progress=progress, as_of=today), 3)
+
+        # Streak stays alive if latest done was yesterday.
+        yest_only = {
+            "W01-T1": _entry("W01-T1", yesterday),
+            "W01-T2": _entry("W01-T2", two_days_ago),
+        }
+        self.assertEqual(self.engine.compute_streak(progress=yest_only, as_of=today), 2)
+
+        # Broken streak (only 4 days ago).
+        broken = {"W01-T1": _entry("W01-T1", four_days_ago)}
+        self.assertEqual(self.engine.compute_streak(progress=broken, as_of=today), 0)
+
+        # Skipped tasks and malformed timestamps don't count toward streak.
+        mixed = {
+            "W01-T1": _entry("W01-T1", today, status=TaskStatus.SKIPPED),
+            "W01-T2": ProgressEntry(task_id="W01-T2", status=TaskStatus.DONE, updated_at="not-a-date"),
+        }
+        self.assertEqual(self.engine.compute_streak(progress=mixed, as_of=today), 0)
+
+    def test_progress_summary_defaults_backwards_compatible(self) -> None:
+        summary = ProgressSummary(
+            total_tasks=10,
+            completed_tasks=2,
+            skipped_tasks=0,
+            pending_tasks=8,
+            total_hours=20.0,
+            completed_hours=4.0,
+            remaining_hours=16.0,
+            completion_pct=20.0,
+            current_week=1,
+        )
+        self.assertEqual(summary.streak_days, 0)
+        self.assertEqual(summary.category_breakdown, {})
+        self.assertIsNone(summary.last_updated)
+        self.assertIsNone(summary.estimated_finish_date)
 
     def test_unknown_task_raises_key_error(self) -> None:
         with self.assertRaises(KeyError):
             self.engine.mark_task("W99-T9", TaskStatus.DONE)
 
     def test_today_recommendation_respects_budget(self) -> None:
-        today_tasks = self.engine.get_today_tasks(daily_hours=2.0)
-        self.assertEqual([t.id for t in today_tasks], ["W01-T1"])
+        first_task = self.engine.plan.all_tasks()[0]
+        today_tasks = self.engine.get_today_tasks(daily_hours=first_task.hours)
+        self.assertEqual([t.id for t in today_tasks], [first_task.id])
 
-        self.engine.mark_task("W01-T1", TaskStatus.DONE)
-        next_tasks = self.engine.get_today_tasks(daily_hours=2.0)
-        # First remaining task (4h) exceeds 2h, so engine still returns it so you make progress.
-        self.assertEqual([t.id for t in next_tasks], ["W01-T2"])
+        self.engine.mark_task(first_task.id, TaskStatus.DONE)
+        second_task = self.engine.plan.all_tasks()[1]
+        next_tasks = self.engine.get_today_tasks(daily_hours=min(2.0, second_task.hours))
+        self.assertEqual([t.id for t in next_tasks], [second_task.id])
+
+        with self.assertRaises(ValueError):
+            self.engine.get_today_tasks(daily_hours=float("nan"))
 
     def test_weekly_scheduler_spans_24_calendar_weeks(self) -> None:
         start = date(2026, 12, 28)
@@ -99,14 +281,224 @@ class TestRoadmapAndEngine(unittest.TestCase):
         # 144 study days at 6 days/week = 24 weeks (last day = start + 23*7 + 5 days = +166 days)
         self.assertEqual((slots[-1].study_date - start).days, 166)
 
-    def test_export_markdown_writes_file(self) -> None:
-        out_path = Path(self.tmpdir.name) / "REPORT.md"
-        self.engine.mark_task("W01-T1", TaskStatus.DONE, notes="Done!")
-        content = self.engine.export_report(out_path)
+        scheduler = WeeklyBudgetScheduler()
+        with self.assertRaises(ValueError):
+            scheduler.build_schedule(self.engine.plan, {}, start, float("inf"), 6)
+        with self.assertRaises(ValueError):
+            scheduler.build_schedule(self.engine.plan, {}, start, True, 6)  # type: ignore[arg-type]
+        with self.assertRaises(ValueError):
+            scheduler.build_schedule(self.engine.plan, {}, start, 2.0, 8)
+
+
+class TestStorageAndValidation(unittest.TestCase):
+    def setUp(self) -> None:
+        self.tmpdir = tempfile.TemporaryDirectory()
+        self.tmp = Path(self.tmpdir.name)
+
+    def tearDown(self) -> None:
+        self.tmpdir.cleanup()
+
+    def test_atomic_storage_writes_and_leaves_no_temp_files(self) -> None:
+        path = self.tmp / "nested" / "progress.json"
+        storage = JsonStorageBackend(path)
+        entry = ProgressEntry(
+            task_id="W01-T1",
+            status=TaskStatus.DONE,
+            updated_at="2026-12-25T12:00:00+00:00",
+            notes="Atomic write check",
+        )
+        storage.save_progress({"W01-T1": entry})
+        # Overwrite to ensure os.replace works on Windows too.
+        entry2 = ProgressEntry(
+            task_id="W01-T1",
+            status=TaskStatus.SKIPPED,
+            updated_at="2026-12-25T12:05:00+00:00",
+            notes="Updated",
+        )
+        storage.save_progress({"W01-T1": entry2})
+
+        leftover_tmp = list(path.parent.glob("*.tmp"))
+        self.assertEqual(leftover_tmp, [])
+        loaded = storage.load_progress()
+        self.assertEqual(loaded["W01-T1"].status, TaskStatus.SKIPPED)
+        self.assertEqual(loaded["W01-T1"].notes, "Updated")
+
+    def test_corrupt_progress_json_raises_clear_value_error(self) -> None:
+        bad_cases = [
+            "{not valid json",
+            json.dumps(["a", "list"]),
+            json.dumps({"entries": "not-a-dict"}),
+            json.dumps({"entries": {"W01-T1": "not-a-dict"}}),
+            json.dumps({"entries": {"W01-T1": {"task_id": "W01-T1", "status": "bogus", "updated_at": "2026-12-25"}}}),
+            json.dumps({"entries": {"W01-T1": {"task_id": "W01-T2", "status": "done", "updated_at": "2026-12-25"}}}),
+            json.dumps({"entries": {"W01-T1": {"task_id": "W01-T1", "status": "done"}}}),
+        ]
+        for idx, raw in enumerate(bad_cases):
+            path = self.tmp / f"corrupt_{idx}.json"
+            path.write_text(raw, encoding="utf-8")
+            with self.assertRaises(ValueError, msg=f"Case {idx} should fail") as ctx:
+                JsonStorageBackend(path).load_progress()
+            self.assertIn(str(path), str(ctx.exception))
+
+        # Invalid UTF-8 bytes
+        bad_utf8 = self.tmp / "bad_utf8.json"
+        bad_utf8.write_bytes(b"\xff\xfe\x00")
+        with self.assertRaises(ValueError):
+            JsonStorageBackend(bad_utf8).load_progress()
+
+    def test_roadmap_provider_strict_validation(self) -> None:
+        def _write(name: str, payload: object) -> Path:
+            p = self.tmp / name
+            p.write_text(json.dumps(payload), encoding="utf-8")
+            return p
+
+        # Valid minimal roadmap passes.
+        valid_plan = JsonRoadmapProvider(_write("ok.json", _minimal_roadmap())).load_plan()
+        self.assertEqual(valid_plan.total_hours, 2.0)
+
+        # Duplicate task ID (case-insensitive).
+        dup = _minimal_roadmap()
+        dup["months"][0]["weeks"][0]["tasks"].append(
+            {"id": "w01-t1", "title": "Dup", "hours": 1, "category": "concept"}
+        )
+        with self.assertRaisesRegex(ValueError, "Duplicate task ID"):
+            JsonRoadmapProvider(_write("dup.json", dup)).load_plan()
+
+        # Non-positive hours.
+        neg = _minimal_roadmap()
+        neg["months"][0]["weeks"][0]["tasks"][0]["hours"] = 0
+        with self.assertRaisesRegex(ValueError, "positive hours"):
+            JsonRoadmapProvider(_write("neg.json", neg)).load_plan()
+
+        # Boolean hours rejected.
+        bool_h = _minimal_roadmap()
+        bool_h["months"][0]["weeks"][0]["tasks"][0]["hours"] = True
+        with self.assertRaises(ValueError):
+            JsonRoadmapProvider(_write("bool_h.json", bool_h)).load_plan()
+
+        # Invalid category.
+        bad_cat = _minimal_roadmap()
+        bad_cat["months"][0]["weeks"][0]["tasks"][0]["category"] = "wizardry"
+        with self.assertRaisesRegex(ValueError, "invalid category"):
+            JsonRoadmapProvider(_write("bad_cat.json", bad_cat)).load_plan()
+
+        # Empty title.
+        empty_title = _minimal_roadmap()
+        empty_title["months"][0]["weeks"][0]["tasks"][0]["title"] = "   "
+        with self.assertRaisesRegex(ValueError, "non-empty string 'title'"):
+            JsonRoadmapProvider(_write("empty_title.json", empty_title)).load_plan()
+
+        # Non-sequential month number.
+        bad_month = _minimal_roadmap()
+        bad_month["months"][0]["month"] = 2
+        with self.assertRaisesRegex(ValueError, "sequential"):
+            JsonRoadmapProvider(_write("bad_month.json", bad_month)).load_plan()
+
+        # Non-sequential week number.
+        bad_week = _minimal_roadmap()
+        bad_week["months"][0]["weeks"][0]["week"] = 3
+        with self.assertRaisesRegex(ValueError, "sequential"):
+            JsonRoadmapProvider(_write("bad_week.json", bad_week)).load_plan()
+
+        # Duration mismatch.
+        mismatch = _minimal_roadmap(duration_months=6)
+        with self.assertRaisesRegex(ValueError, "duration_months"):
+            JsonRoadmapProvider(_write("mismatch.json", mismatch)).load_plan()
+
+        # Corrupt JSON.
+        bad_json = self.tmp / "broken.json"
+        bad_json.write_text("{broken", encoding="utf-8")
+        with self.assertRaisesRegex(ValueError, "invalid JSON"):
+            JsonRoadmapProvider(bad_json).load_plan()
+
+    def test_load_config_validation(self) -> None:
+        bad_cases = [
+            {"daily_hours": 0},
+            {"daily_hours": -1},
+            {"daily_hours": True},
+            {"study_days_per_week": 0},
+            {"study_days_per_week": 8},
+            {"study_days_per_week": True},
+            {"start_date": "2026-13-45"},
+            ["not-a-dict"],
+        ]
+        for idx, payload in enumerate(bad_cases):
+            bad_cfg = self.tmp / f"bad_{idx}.json"
+            bad_cfg.write_text(json.dumps(payload), encoding="utf-8")
+            with self.assertRaises(ValueError, msg=f"Config case {idx} should fail"):
+                load_config(bad_cfg)
+
+        good_cfg = ROOT / "configs" / "example_config.json"
+        loaded = load_config(good_cfg)
+        self.assertEqual(loaded.daily_hours, 2.0)
+        self.assertEqual(loaded.study_days_per_week, 6)
+
+        with self.assertRaises(FileNotFoundError):
+            load_config(self.tmp / "missing.json")
+
+
+class TestExportersAndPlugins(unittest.TestCase):
+    def setUp(self) -> None:
+        self.tmpdir = tempfile.TemporaryDirectory()
+        self.tmp = Path(self.tmpdir.name)
+        self.roadmap_path = ROOT / "configs" / "aiml_6month_roadmap.json"
+        self.progress_path = self.tmp / "progress.json"
+
+    def tearDown(self) -> None:
+        self.tmpdir.cleanup()
+
+    def test_markdown_exporter_clickable_links_and_atomic_write(self) -> None:
+        self.assertEqual(
+            _format_resource_link("Python Docs (https://docs.python.org/3/tutorial/)"),
+            "[Python Docs](https://docs.python.org/3/tutorial/)",
+        )
+        self.assertEqual(
+            _format_resource_link("https://pytorch.org/tutorials/"),
+            "[https://pytorch.org/tutorials/](https://pytorch.org/tutorials/)",
+        )
+        self.assertEqual(_format_resource_link("Local notes only"), "Local notes only")
+        self.assertEqual(
+            _format_resource_link("Bad (javascript:alert(1))"),
+            "Bad (javascript:alert(1))",
+        )
+
+        engine = build_default_registry().create_engine(
+            PlanConfig(roadmap_path=str(self.roadmap_path), progress_path=str(self.progress_path))
+        )
+        engine.mark_task("W01-T1", TaskStatus.DONE, notes="Done!")
+        out_path = self.tmp / "REPORT.md"
+        content = engine.export_report(out_path)
         self.assertTrue(out_path.exists())
+        self.assertEqual(list(self.tmp.glob("*.tmp")), [])
         self.assertIn("6-Month AI/ML Job Preparation Roadmap", content)
         self.assertIn("- [x] **Set up Python", content)
         self.assertIn("Notes: Done!", content)
+        self.assertIn("### Hours by Category", content)
+        self.assertIn("**Study Streak:** 1 day(s)", content)
+
+    def test_csv_exporter_plugin_and_formula_safety(self) -> None:
+        registry = build_default_registry()
+        cfg = PlanConfig(
+            roadmap_path=str(self.roadmap_path),
+            progress_path=str(self.progress_path),
+            exporter="csv",
+        )
+        engine = registry.create_engine(cfg)
+        self.assertIsInstance(engine.exporter, CsvReportExporter)
+
+        engine.mark_task("W01-T1", TaskStatus.DONE, notes="=SUM(A1:A2)")
+        out_path = self.tmp / "REPORT.csv"
+        rendered = engine.export_report(out_path)
+        self.assertTrue(out_path.exists())
+        self.assertEqual(list(self.tmp.glob("*.tmp")), [])
+
+        rows = list(csv.DictReader(io.StringIO(rendered)))
+        self.assertEqual(list(rows[0].keys()), CSV_COLUMNS)
+        self.assertEqual(len(rows), len(engine.plan.all_tasks()))
+        first = rows[0]
+        self.assertEqual(first["task_id"], "W01-T1")
+        self.assertEqual(first["status"], "done")
+        self.assertEqual(first["notes"], "'=SUM(A1:A2)")
 
     def test_custom_exporter_plugin(self) -> None:
         class SummaryLineExporter(ReportExporter):
@@ -125,39 +517,91 @@ class TestRoadmapAndEngine(unittest.TestCase):
 
     def test_unknown_plugin_raises_key_error(self) -> None:
         registry = PluginRegistry()
+        cfg = PlanConfig(
+            roadmap_path=str(self.roadmap_path),
+            progress_path=str(self.progress_path),
+        )
         with self.assertRaises(KeyError):
-            registry.create_engine(self.config)
+            registry.create_engine(cfg)
 
-    def test_load_config_validation(self) -> None:
-        bad_cfg = Path(self.tmpdir.name) / "bad.json"
-        bad_cfg.write_text(json.dumps({"daily_hours": 0}), encoding="utf-8")
-        with self.assertRaises(ValueError):
-            load_config(bad_cfg)
 
-        good_cfg = ROOT / "configs" / "example_config.json"
-        loaded = load_config(good_cfg)
-        self.assertEqual(loaded.daily_hours, 2.0)
-        self.assertEqual(loaded.study_days_per_week, 6)
+class TestCliAndWeb(unittest.TestCase):
+    def setUp(self) -> None:
+        self.tmpdir = tempfile.TemporaryDirectory()
+        self.tmp = Path(self.tmpdir.name)
+        self.roadmap_path = ROOT / "configs" / "aiml_6month_roadmap.json"
+        self.progress_path = self.tmp / "progress.json"
 
-    def test_cli_end_to_end(self) -> None:
-        out_path = Path(self.tmpdir.name) / "ROADMAP_CLI.md"
+    def tearDown(self) -> None:
+        self.tmpdir.cleanup()
+
+    def test_cli_end_to_end_including_stats_and_csv_export(self) -> None:
+        md_out = self.tmp / "ROADMAP_CLI.md"
+        csv_out = self.tmp / "ROADMAP_CLI.csv"
         base = ["--roadmap", str(self.roadmap_path), "--progress", str(self.progress_path)]
-        self.assertEqual(cli_main([*base, "status"]), 0)
-        self.assertEqual(cli_main([*base, "today", "--hours", "2"]), 0)
-        self.assertEqual(cli_main([*base, "week", "1"]), 0)
-        self.assertEqual(cli_main([*base, "month", "3"]), 0)
-        self.assertEqual(cli_main([*base, "done", "W01-T1", "--notes", "CLI test"]), 0)
-        self.assertEqual(cli_main([*base, "schedule", "--start", "2026-12-28", "--limit", "5"]), 0)
-        self.assertEqual(cli_main([*base, "export", "--out", str(out_path)]), 0)
-        self.assertTrue(out_path.exists())
-        self.assertEqual(cli_main([*base, "reset", "--confirm"]), 0)
+
+        code, status_out, _ = _run_cli([*base, "status"])
+        self.assertEqual(code, 0)
+        self.assertIn("Streak", status_out)
+        self.assertIn("By Category", status_out)
+
+        code, stats_out, _ = _run_cli([*base, "stats"])
+        self.assertEqual(code, 0)
+        self.assertIn("Category Breakdown", stats_out)
+        self.assertIn("Monthly Milestones", stats_out)
+
+        self.assertEqual(_run_cli([*base, "today", "--hours", "2"])[0], 0)
+        self.assertEqual(_run_cli([*base, "week", "1"])[0], 0)
+        self.assertEqual(_run_cli([*base, "month", "3"])[0], 0)
+        self.assertEqual(_run_cli([*base, "done", "W01-T1", "--notes", "CLI test"])[0], 0)
+        self.assertEqual(_run_cli([*base, "schedule", "--start", "2026-12-28", "--limit", "5"])[0], 0)
+        self.assertEqual(_run_cli([*base, "export", "--out", str(md_out)])[0], 0)
+        self.assertTrue(md_out.exists())
+        self.assertEqual(_run_cli([*base, "export", "--format", "csv", "--out", str(csv_out)])[0], 0)
+        self.assertTrue(csv_out.exists())
+        self.assertEqual(_run_cli([*base, "reset", "--confirm"])[0], 0)
+
+    def test_cli_error_handling_no_tracebacks(self) -> None:
+        base = ["--roadmap", str(self.roadmap_path), "--progress", str(self.progress_path)]
+
+        error_invocations = [
+            [*base, "done", "W99-T9"],
+            [*base, "skip", "NOPE"],
+            [*base, "week", "99"],
+            [*base, "month", "9"],
+            [*base, "schedule", "--start", "bad-date"],
+            [*base, "schedule", "--hours", "-2"],
+            [*base, "schedule", "--days", "9"],
+            [*base, "schedule", "--limit", "0"],
+            [*base, "today", "--hours", "0"],
+            [*base, "reset"],
+            [*base, "export", "--format", "yaml"],
+            ["--roadmap", str(self.tmp / "missing.json"), "--progress", str(self.progress_path), "status"],
+        ]
+        for argv in error_invocations:
+            code, _out, err = _run_cli(argv)
+            self.assertNotEqual(code, 0, f"Expected failure for {argv}")
+            self.assertNotIn("Traceback", err)
+            self.assertTrue(err.strip(), f"Expected helpful stderr for {argv}")
+
+        # Verify KeyError messages are unwrapped (no repr quotes).
+        code, _out, err = _run_cli([*base, "done", "NOPE-99"])
+        self.assertEqual(code, 1)
+        self.assertTrue(err.startswith("Error: Task 'NOPE-99'"), f"Unexpected stderr: {err!r}")
+
+        # Corrupt progress JSON returns exit code 1 with friendly stderr.
+        self.progress_path.write_text("{corrupt", encoding="utf-8")
+        code, _out, err = _run_cli([*base, "status"])
+        self.assertEqual(code, 1)
+        self.assertIn("Error:", err)
+        self.assertNotIn("Traceback", err)
 
     def test_web_dashboard_endpoints(self) -> None:
-        import threading
-        import urllib.request
-
-        export_path = Path(self.tmpdir.name) / "WEB_ROADMAP.md"
-        server = create_server(self.engine, host="127.0.0.1", port=0, export_path=export_path)
+        engine = build_default_registry().create_engine(
+            PlanConfig(roadmap_path=str(self.roadmap_path), progress_path=str(self.progress_path))
+        )
+        export_path = self.tmp / "WEB_ROADMAP.md"
+        server = create_server(engine, host="127.0.0.1", port=0, export_path=export_path)
         port = server.server_address[1]
         thread = threading.Thread(target=server.serve_forever, daemon=True)
         thread.start()
@@ -166,12 +610,14 @@ class TestRoadmapAndEngine(unittest.TestCase):
             html = urllib.request.urlopen(f"{base_url}/").read().decode("utf-8")
             self.assertIn("AI/ML 6-Month Study Planner", html)
 
+            expected_tasks = len(engine.plan.all_tasks())
             state = json.loads(urllib.request.urlopen(f"{base_url}/api/state?hours=2").read().decode("utf-8"))
-            self.assertEqual(state["summary"]["total_tasks"], 76)
+            self.assertEqual(state["summary"]["total_tasks"], expected_tasks)
 
+            first_task = engine.plan.all_tasks()[0]
             req = urllib.request.Request(
                 f"{base_url}/api/task",
-                data=json.dumps({"task_id": "W01-T1", "status": "done", "notes": "via web"}).encode("utf-8"),
+                data=json.dumps({"task_id": first_task.id, "status": "done", "notes": "via web"}).encode("utf-8"),
                 headers={"Content-Type": "application/json"},
                 method="POST",
             )
@@ -181,9 +627,15 @@ class TestRoadmapAndEngine(unittest.TestCase):
             sched = json.loads(
                 urllib.request.urlopen(f"{base_url}/api/schedule?start=2026-12-28&hours=2&days=6").read().decode("utf-8")
             )
-            self.assertEqual(sched["total_days"], 143)
+            expected_days = math.ceil((engine.plan.total_hours - first_task.hours) / 2.0)
+            self.assertEqual(sched["total_days"], expected_days)
 
-            exp_req = urllib.request.Request(f"{base_url}/api/export", data=b"{}", method="POST")
+            exp_req = urllib.request.Request(
+                f"{base_url}/api/export",
+                data=b"{}",
+                headers={"Content-Type": "application/json"},
+                method="POST",
+            )
             urllib.request.urlopen(exp_req).read()
             self.assertTrue(export_path.exists())
         finally:

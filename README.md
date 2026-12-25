@@ -2,7 +2,7 @@
 
 A clean, modular, **zero-dependency Python framework** built for two goals:
 1. Give you a concrete, job-ready **6-month AI/ML study planner** (24 weeks · 12 hrs/week · 288 hrs total).
-2. Teach real **Python framework design** (Inversion of Control, abstract interfaces, config-driven architecture, plugin registry, unit testing, and CLI packaging).
+2. Teach real **Python framework design** (Inversion of Control, abstract interfaces, config-driven architecture, plugin registry, atomic persistence, unit testing, and CLI packaging).
 
 Full human-readable roadmap: [ROADMAP.md](ROADMAP.md)
 
@@ -18,26 +18,29 @@ framework/
 │   ├── aiml_6month_roadmap.json       # Complete 6-month (24-week) AI/ML curriculum
 │   └── example_config.json            # Sample config overriding defaults
 ├── data/
-│   └── progress.json                  # Saved locally as you complete tasks
+│   └── progress.json                  # Saved atomically as you complete tasks
 ├── src/aiml_planner/
-│   ├── models.py                      # Dataclasses: Task, WeekPlan, MonthPlan, StudyPlan
-│   ├── config.py                      # Config loader & validator
+│   ├── models.py                      # Dataclasses: Task, WeekPlan, MonthPlan, StudyPlan, ProgressSummary
+│   ├── config.py                      # Config loader & strict validator
 │   ├── core/
 │   │   ├── interfaces.py              # Abstract contracts (ABCs)
-│   │   └── engine.py                  # PlannerEngine (Inversion of Control orchestrator)
-│   ├── providers/json_provider.py     # Swappable roadmap loader
-│   ├── storage/json_storage.py        # Swappable progress backend
+│   │   └── engine.py                  # PlannerEngine (IoC orchestrator, streak & ETA metrics)
+│   ├── providers/json_provider.py     # Swappable roadmap loader with schema validation
+│   ├── storage/json_storage.py        # Swappable progress backend with atomic writes
 │   ├── schedulers/weekly_scheduler.py # Swappable daily scheduling algorithm
-│   ├── exporters/markdown_exporter.py # Swappable report renderer
+│   ├── exporters/
+│   │   ├── markdown_exporter.py       # Markdown renderer with clickable links & category stats
+│   │   └── csv_exporter.py            # CSV renderer with formula-injection protection
 │   ├── plugins/registry.py            # PluginRegistry connecting config -> classes
-│   └── cli.py                         # Command-line interface
+│   ├── web.py                         # Zero-dependency local browser dashboard
+│   └── cli.py                         # Hardened command-line interface
 └── tests/
-    └── test_framework.py              # Automated unit tests (unittest)
+    └── test_framework.py              # Automated unit & integration tests (unittest)
 ```
 
 ```mermaid
 flowchart LR
-    CLI["cli.py / User Code"] --> REG["PluginRegistry"]
+    CLI["cli.py / web.py / User Code"] --> REG["PluginRegistry"]
     CFG["PlanConfig (JSON)"] --> REG
     REG --> ENG["PlannerEngine (Core)"]
     ENG --> PROV["RoadmapProvider (ABC)"]
@@ -47,7 +50,7 @@ flowchart LR
 ```
 
 **Core idea (Inversion of Control):**  
-`PlannerEngine` owns the workflow (load roadmap → track progress → compute metrics → schedule dates → export report). You can swap storage (JSON → SQLite), exporters (Markdown → HTML/CSV), or roadmaps (AI/ML → GenAI/Data Science) **without changing a single line of `engine.py`.**
+`PlannerEngine` owns the workflow (load roadmap → track progress → compute metrics, streaks & ETAs → schedule dates → export report). You can swap storage (JSON → SQLite), exporters (Markdown / CSV → HTML), or roadmaps (AI/ML → GenAI/Data Science) **without changing a single line of `engine.py`.**
 
 ---
 
@@ -56,10 +59,13 @@ flowchart LR
 No `pip install` required to get started:
 
 ```bash
-# Check overall progress
+# Check overall progress, streak, category breakdown & monthly bars
 python planner.py status
 
-# See what to study today (default: 2 hours/day)
+# View detailed analytics, pace config, and monthly milestone projects
+python planner.py stats
+
+# See what to study today (default: config or 2 hours/day)
 python planner.py today --hours 2
 
 # Inspect any week (1-24) or month (1-6)
@@ -72,8 +78,9 @@ python planner.py done W01-T1 --notes "Set up Python 3.13 + GitHub repo"
 # Generate a dated 6-month schedule (2 hrs/day, 6 days/week)
 python planner.py schedule --start 2026-12-28 --hours 2 --days 6 --limit 25
 
-# Regenerate ROADMAP.md with your live checkboxes & notes
-python planner.py export --out ROADMAP.md
+# Export live Markdown (default) or CSV spreadsheet report
+python planner.py export --format markdown --out ROADMAP.md
+python planner.py export --format csv --out ROADMAP.csv
 
 # Or launch the interactive local web dashboard (opens in your browser)
 python planner.py web
@@ -108,8 +115,10 @@ engine = registry.create_engine(PlanConfig(exporter="oneline"))
 print(engine.export_report())
 ```
 
+Built-in exporter plugins: `markdown`, `csv`.
+
 Beginner extension ideas to practice as you study:
-- **Month 1:** Add a `CsvReportExporter` plugin.
+- **Month 1:** Add an `HtmlReportExporter` plugin.
 - **Month 2:** Add a `SqliteStorageBackend` plugin replacing JSON storage.
 - **Month 3:** Add a custom roadmap JSON (e.g., `configs/nlp_specialist.json`).
 - **Month 5:** Wrap `PlannerEngine` in a FastAPI REST API!

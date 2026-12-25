@@ -3,9 +3,11 @@
 from __future__ import annotations
 
 import argparse
+import sys
+from collections.abc import Sequence
+from dataclasses import replace
 from datetime import date
 from pathlib import Path
-from typing import Sequence
 
 from aiml_planner.config import load_config
 from aiml_planner.models import PlanConfig, TaskStatus
@@ -19,12 +21,12 @@ def build_parser() -> argparse.ArgumentParser:
     )
     parser.add_argument(
         "--roadmap",
-        default="configs/aiml_6month_roadmap.json",
+        default=None,
         help="Path to roadmap JSON file (default: configs/aiml_6month_roadmap.json).",
     )
     parser.add_argument(
         "--progress",
-        default="data/progress.json",
+        default=None,
         help="Path to progress JSON file (default: data/progress.json).",
     )
     parser.add_argument(
@@ -35,10 +37,11 @@ def build_parser() -> argparse.ArgumentParser:
 
     sub = parser.add_subparsers(dest="command", required=True)
 
-    sub.add_parser("status", help="Show overall and monthly progress summary.")
+    sub.add_parser("status", help="Show overall, streak, category, and monthly progress summary.")
+    sub.add_parser("stats", help="Show detailed analytics, category breakdown, and upcoming pace.")
 
     today_cmd = sub.add_parser("today", help="Recommend today's tasks for your daily hour budget.")
-    today_cmd.add_argument("--hours", type=float, default=2.0, help="Available hours today (default: 2.0).")
+    today_cmd.add_argument("--hours", type=float, default=None, help="Available hours today (default: config or 2.0).")
 
     week_cmd = sub.add_parser("week", help="Show tasks for a specific week (default: current week).")
     week_cmd.add_argument("number", type=int, nargs="?", default=None, help="Week number (1-24).")
@@ -58,13 +61,23 @@ def build_parser() -> argparse.ArgumentParser:
     undo_cmd.add_argument("task_id", help="Task ID, e.g. W01-T1.")
 
     sched_cmd = sub.add_parser("schedule", help="Generate a dated study schedule.")
-    sched_cmd.add_argument("--start", default=None, help="Start date in YYYY-MM-DD (default: today).")
-    sched_cmd.add_argument("--hours", type=float, default=2.0, help="Study hours per day (default: 2.0).")
-    sched_cmd.add_argument("--days", type=int, default=6, help="Study days per week, 1-7 (default: 6).")
+    sched_cmd.add_argument("--start", default=None, help="Start date in YYYY-MM-DD (default: config or today).")
+    sched_cmd.add_argument("--hours", type=float, default=None, help="Study hours per day (default: config or 2.0).")
+    sched_cmd.add_argument("--days", type=int, default=None, help="Study days per week, 1-7 (default: config or 6).")
     sched_cmd.add_argument("--limit", type=int, default=20, help="Max schedule rows to display (default: 20).")
 
-    export_cmd = sub.add_parser("export", help="Export roadmap and progress to Markdown.")
-    export_cmd.add_argument("--out", default="ROADMAP.md", help="Output file path (default: ROADMAP.md).")
+    export_cmd = sub.add_parser("export", help="Export roadmap and progress to Markdown or CSV.")
+    export_cmd.add_argument(
+        "--format",
+        choices=("markdown", "csv"),
+        default=None,
+        help="Report format: markdown or csv (default: config or markdown).",
+    )
+    export_cmd.add_argument(
+        "--out",
+        default=None,
+        help="Output file path (default: ROADMAP.md for markdown, ROADMAP.csv for csv).",
+    )
 
     reset_cmd = sub.add_parser("reset", help="Clear all saved progress.")
     reset_cmd.add_argument("--confirm", action="store_true", help="Required flag to confirm reset.")
@@ -80,14 +93,38 @@ def build_parser() -> argparse.ArgumentParser:
 
 def main(argv: Sequence[str] | None = None) -> int:
     parser = build_parser()
-    args = parser.parse_args(argv)
+    try:
+        args = parser.parse_args(argv)
+    except SystemExit as exc:
+        return int(exc.code) if isinstance(exc.code, int) else 1
 
+    try:
+        return _dispatch(args)
+    except KeyboardInterrupt:
+        print("\nInterrupted.", file=sys.stderr)
+        return 130
+    except (FileNotFoundError, ValueError, KeyError, OSError) as exc:
+        msg = str(exc.args[0]) if isinstance(exc, KeyError) and exc.args else str(exc)
+        print(f"Error: {msg}", file=sys.stderr)
+        return 1
+
+
+def _dispatch(args: argparse.Namespace) -> int:
     config = _resolve_config(args)
+
+    if args.command == "export" and args.format is not None:
+        config = replace(config, exporter=args.format)
+
     registry = build_default_registry()
     engine = registry.create_engine(config)
 
     if args.command == "status":
-        summary = engine.get_summary()
+        start = _parse_start_date(config.start_date)
+        summary = engine.get_summary(
+            daily_hours=config.daily_hours,
+            study_days_per_week=config.study_days_per_week,
+            start_date=start,
+        )
         plan = engine.plan
         print(f"=== {plan.name} ===")
         print(f"Target Role : {plan.target_role}")
@@ -99,7 +136,11 @@ def main(argv: Sequence[str] | None = None) -> int:
             f"Hours       : {summary.completed_hours:.1f} done / "
             f"{summary.total_hours:.1f} total ({summary.remaining_hours:.1f} remaining)"
         )
-        print(f"Current Week: Week {summary.current_week}")
+        print(f"Current Week: Week {summary.current_week} | Streak: {summary.streak_days} day(s)")
+        if summary.estimated_finish_date:
+            print(f"Est. Finish : {summary.estimated_finish_date}")
+        if summary.last_updated:
+            print(f"Last Updated: {summary.last_updated}")
         print()
         for row in summary.month_breakdown:
             bar = _progress_bar(row["completion_pct"])
@@ -108,15 +149,70 @@ def main(argv: Sequence[str] | None = None) -> int:
                 f"({row['completed_tasks']:2d}/{row['total_tasks']:2d} tasks, "
                 f"{row['hours_done']:4.1f}/{row['hours_total']:4.1f}h)  {row['title']}"
             )
+        if summary.category_breakdown:
+            print("\nBy Category:")
+            for cat, row in summary.category_breakdown.items():
+                bar = _progress_bar(row["completion_pct"], width=12)
+                print(
+                    f"  {cat:<10}: {bar} {row['completion_pct']:5.1f}% "
+                    f"({row['completed_tasks']:2d}/{row['total_tasks']:2d} tasks, "
+                    f"{row['hours_done']:4.1f}/{row['hours_total']:4.1f}h)"
+                )
+        return 0
+
+    if args.command == "stats":
+        start = _parse_start_date(config.start_date)
+        summary = engine.get_summary(
+            daily_hours=config.daily_hours,
+            study_days_per_week=config.study_days_per_week,
+            start_date=start,
+        )
+        plan = engine.plan
+        weekly_budget = round(config.daily_hours * config.study_days_per_week, 1)
+        print(f"=== Study Analytics: {plan.name} ===")
+        print(
+            f"Pace Config : {config.daily_hours:.1f}h/day × {config.study_days_per_week} days/week "
+            f"= {weekly_budget:.1f}h/week"
+        )
+        print(
+            f"Completion  : {summary.completion_pct:.1f}% "
+            f"({summary.completed_tasks} done, {summary.pending_tasks} pending, "
+            f"{summary.skipped_tasks} skipped of {summary.total_tasks})"
+        )
+        print(
+            f"Hours       : {summary.completed_hours:.1f}h done | "
+            f"{summary.remaining_hours:.1f}h remaining | {summary.total_hours:.1f}h total"
+        )
+        print(f"Streak      : {summary.streak_days} consecutive day(s)")
+        print(f"Est. Finish : {summary.estimated_finish_date or 'Completed!'}")
+        print(f"Last Update : {summary.last_updated or 'No tasks recorded yet'}")
+        print("\nCategory Breakdown:")
+        for cat, row in summary.category_breakdown.items():
+            bar = _progress_bar(row["completion_pct"], width=16)
+            print(
+                f"  {cat.capitalize():<10}: {bar} {row['completion_pct']:5.1f}% "
+                f"({row['hours_done']:5.1f}/{row['hours_total']:5.1f}h, "
+                f"{row['completed_tasks']:2d}/{row['total_tasks']:2d} tasks)"
+            )
+        print("\nMonthly Milestones:")
+        for row in summary.month_breakdown:
+            bar = _progress_bar(row["completion_pct"], width=12)
+            print(
+                f"  M{row['month']} {bar} {row['completion_pct']:5.1f}%  "
+                f"{row['title']}"
+            )
+            if row.get("milestone_project"):
+                print(f"     Milestone: {row['milestone_project']}")
         return 0
 
     if args.command == "today":
-        tasks = engine.get_today_tasks(daily_hours=args.hours)
+        hours = args.hours if args.hours is not None else config.daily_hours
+        tasks = engine.get_today_tasks(daily_hours=hours)
         if not tasks:
             print("All tasks are completed or skipped! You are ready to apply and interview.")
             return 0
         total = sum(t.hours for t in tasks)
-        print(f"=== Today's Plan ({total:.1f}h / {args.hours:.1f}h budget) ===")
+        print(f"=== Today's Plan ({total:.1f}h / {hours:.1f}h budget) ===")
         for task in tasks:
             print(f"- [{task.id}] (W{task.week:02d}, {task.category.value}, {task.hours:.1f}h) {task.title}")
             if task.deliverable:
@@ -124,11 +220,17 @@ def main(argv: Sequence[str] | None = None) -> int:
         return 0
 
     if args.command == "week":
-        summary = engine.get_summary()
+        summary = engine.get_summary(
+            daily_hours=config.daily_hours,
+            study_days_per_week=config.study_days_per_week,
+        )
         week_num = args.number if args.number is not None else summary.current_week
         week = engine.plan.get_week(week_num)
         if week is None:
-            print(f"Week {week_num} not found (valid range: 1-{engine.plan.total_weeks}).")
+            print(
+                f"Error: Week {week_num} not found (valid range: 1-{engine.plan.total_weeks}).",
+                file=sys.stderr,
+            )
             return 1
         progress = engine.get_progress()
         print(f"=== Week {week.week} (Month {week.month}): {week.title} ===")
@@ -148,7 +250,10 @@ def main(argv: Sequence[str] | None = None) -> int:
     if args.command == "month":
         month = engine.plan.get_month(args.number)
         if month is None:
-            print(f"Month {args.number} not found (valid range: 1-{engine.plan.duration_months}).")
+            print(
+                f"Error: Month {args.number} not found (valid range: 1-{engine.plan.duration_months}).",
+                file=sys.stderr,
+            )
             return 1
         print(f"=== Month {month.month}: {month.title} ===")
         print(f"Focus    : {month.focus}")
@@ -175,11 +280,16 @@ def main(argv: Sequence[str] | None = None) -> int:
         return 0
 
     if args.command == "schedule":
-        start = date.fromisoformat(args.start) if args.start else date.today()
+        if args.limit < 1:
+            raise ValueError("--limit must be at least 1.")
+        start_raw = args.start if args.start is not None else config.start_date
+        start = _parse_start_date(start_raw) or date.today()
+        daily_hours = args.hours if args.hours is not None else config.daily_hours
+        study_days = args.days if args.days is not None else config.study_days_per_week
         slots = engine.generate_schedule(
             start_date=start,
-            daily_hours=args.hours,
-            study_days_per_week=args.days,
+            daily_hours=daily_hours,
+            study_days_per_week=study_days,
         )
         if not slots:
             print("No remaining tasks to schedule.")
@@ -188,7 +298,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         total_days = len({s.study_date for s in slots})
         print(
             f"=== Schedule ({start.isoformat()} -> {finish.isoformat()} | "
-            f"{total_days} study days | {args.hours:.1f}h/day, {args.days} days/week) ==="
+            f"{total_days} study days | {daily_hours:.1f}h/day, {study_days} days/week) ==="
         )
         for slot in slots[: args.limit]:
             print(
@@ -200,14 +310,15 @@ def main(argv: Sequence[str] | None = None) -> int:
         return 0
 
     if args.command == "export":
-        out = Path(args.out)
+        default_out = "ROADMAP.csv" if config.exporter == "csv" else "ROADMAP.md"
+        out = Path(args.out if args.out is not None else default_out)
         engine.export_report(out)
-        print(f"Exported study roadmap report to {out}")
+        print(f"Exported study roadmap report ({config.exporter}) to {out}")
         return 0
 
     if args.command == "reset":
         if not args.confirm:
-            print("Refusing to reset without --confirm flag.")
+            print("Error: Refusing to reset without --confirm flag.", file=sys.stderr)
             return 1
         engine.reset_progress()
         print("Cleared all saved progress.")
@@ -235,16 +346,27 @@ def main(argv: Sequence[str] | None = None) -> int:
 
 
 def _resolve_config(args: argparse.Namespace) -> PlanConfig:
-    if args.config:
-        return load_config(args.config)
-    return PlanConfig(
-        roadmap_path=args.roadmap,
-        progress_path=args.progress,
-    )
+    base = load_config(args.config) if args.config else PlanConfig()
+    overrides: dict[str, str] = {}
+    if args.roadmap is not None:
+        overrides["roadmap_path"] = args.roadmap
+    if args.progress is not None:
+        overrides["progress_path"] = args.progress
+    return replace(base, **overrides) if overrides else base
+
+
+def _parse_start_date(raw: str | None) -> date | None:
+    if raw is None:
+        return None
+    try:
+        return date.fromisoformat(raw.strip())
+    except ValueError as exc:
+        raise ValueError(f"Invalid date '{raw}' (expected YYYY-MM-DD).") from exc
 
 
 def _progress_bar(pct: float, width: int = 16) -> str:
-    filled = int(round((pct / 100.0) * width))
+    clamped = max(0.0, min(100.0, pct))
+    filled = int(round((clamped / 100.0) * width))
     return "[" + "#" * filled + "-" * (width - filled) + "]"
 
 

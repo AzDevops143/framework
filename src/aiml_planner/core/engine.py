@@ -7,7 +7,10 @@ and rendering to interchangeable plugin implementations.
 
 from __future__ import annotations
 
-from datetime import date, datetime, timezone
+import math
+import os
+import tempfile
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
 
@@ -23,6 +26,7 @@ from aiml_planner.models import (
     ScheduleSlot,
     StudyPlan,
     Task,
+    TaskCategory,
     TaskStatus,
 )
 
@@ -61,7 +65,9 @@ class PlannerEngine:
 
     def get_task_status(self, task_id: str) -> TaskStatus:
         """Return the current status of a task."""
-        entry = self.get_progress().get(task_id)
+        task = self.plan.find_task(task_id)
+        key = task.id if task is not None else task_id
+        entry = self.get_progress().get(key)
         return entry.status if entry else TaskStatus.TODO
 
     def mark_task(self, task_id: str, status: TaskStatus, notes: str = "") -> ProgressEntry:
@@ -71,13 +77,13 @@ class PlannerEngine:
             raise KeyError(f"Task '{task_id}' was not found in roadmap '{self.plan.name}'.")
 
         progress = self.storage.load_progress()
-        if status == TaskStatus.TODO:
+        if status == TaskStatus.TODO and not notes.strip():
             progress.pop(task.id, None)
             entry = ProgressEntry(
                 task_id=task.id,
                 status=TaskStatus.TODO,
                 updated_at=_utc_now_iso(),
-                notes=notes,
+                notes="",
             )
         else:
             entry = ProgressEntry(
@@ -95,8 +101,70 @@ class PlannerEngine:
         """Clear all saved progress entries."""
         self.storage.clear()
 
-    def get_summary(self) -> ProgressSummary:
-        """Compute overall and per-month progress metrics."""
+    def compute_streak(
+        self,
+        progress: dict[str, ProgressEntry] | None = None,
+        as_of: date | None = None,
+    ) -> int:
+        """Count consecutive study days with at least one completed task.
+
+        A streak remains alive if the latest completion was today or yesterday
+        (UTC calendar dates).
+        """
+        entries = progress if progress is not None else self.storage.load_progress()
+        done_dates: set[date] = set()
+        for entry in entries.values():
+            if entry.status != TaskStatus.DONE:
+                continue
+            parsed = _parse_iso_datetime(entry.updated_at)
+            if parsed is not None:
+                done_dates.add(parsed.date())
+
+        if not done_dates:
+            return 0
+
+        reference = as_of or datetime.now(timezone.utc).date()
+        if reference in done_dates:
+            cursor = reference
+        elif (reference - timedelta(days=1)) in done_dates:
+            cursor = reference - timedelta(days=1)
+        else:
+            return 0
+
+        streak = 0
+        while cursor in done_dates:
+            streak += 1
+            cursor -= timedelta(days=1)
+        return streak
+
+    def estimate_finish_date(
+        self,
+        start_date: date | None = None,
+        daily_hours: float = 2.0,
+        study_days_per_week: int = 6,
+        progress: dict[str, ProgressEntry] | None = None,
+    ) -> str | None:
+        """Project completion ISO date for remaining tasks, or None if all done."""
+        entries = progress if progress is not None else self.storage.load_progress()
+        effective_start = start_date or date.today()
+        slots = self.scheduler.build_schedule(
+            plan=self.plan,
+            progress=entries,
+            start_date=effective_start,
+            daily_hours=daily_hours,
+            study_days_per_week=study_days_per_week,
+        )
+        if not slots:
+            return None
+        return slots[-1].study_date.isoformat()
+
+    def get_summary(
+        self,
+        daily_hours: float = 2.0,
+        study_days_per_week: int = 6,
+        start_date: date | None = None,
+    ) -> ProgressSummary:
+        """Compute overall, per-month, and per-category progress metrics."""
         progress = self.storage.load_progress()
         all_tasks = self.plan.all_tasks()
 
@@ -106,6 +174,18 @@ class PlannerEngine:
         remaining_hours = 0.0
         current_week = self.plan.total_weeks or 1
         found_pending_week = False
+
+        cat_stats: dict[str, dict[str, Any]] = {
+            cat.value: {
+                "total_tasks": 0,
+                "completed_tasks": 0,
+                "skipped_tasks": 0,
+                "hours_total": 0.0,
+                "hours_done": 0.0,
+                "completion_pct": 0.0,
+            }
+            for cat in TaskCategory
+        }
 
         month_breakdown: list[dict[str, Any]] = []
         for month in self.plan.months:
@@ -118,14 +198,21 @@ class PlannerEngine:
             for task in m_tasks:
                 entry = progress.get(task.id)
                 status = entry.status if entry else TaskStatus.TODO
+                c_row = cat_stats[task.category.value]
+                c_row["total_tasks"] += 1
+                c_row["hours_total"] += task.hours
+
                 if status == TaskStatus.DONE:
                     completed_tasks += 1
                     m_done += 1
                     completed_hours += task.hours
                     m_hours_done += task.hours
+                    c_row["completed_tasks"] += 1
+                    c_row["hours_done"] += task.hours
                 elif status == TaskStatus.SKIPPED:
                     skipped_tasks += 1
                     m_skipped += 1
+                    c_row["skipped_tasks"] += 1
                 else:
                     remaining_hours += task.hours
                     if not found_pending_week:
@@ -138,6 +225,7 @@ class PlannerEngine:
                 {
                     "month": month.month,
                     "title": month.title,
+                    "milestone_project": month.milestone_project,
                     "total_tasks": len(m_tasks),
                     "completed_tasks": m_done,
                     "skipped_tasks": m_skipped,
@@ -147,9 +235,32 @@ class PlannerEngine:
                 }
             )
 
+        for c_row in cat_stats.values():
+            c_row["hours_total"] = round(c_row["hours_total"], 1)
+            c_row["hours_done"] = round(c_row["hours_done"], 1)
+            c_denom = c_row["total_tasks"] - c_row["skipped_tasks"]
+            c_row["completion_pct"] = (
+                round((c_row["completed_tasks"] / c_denom) * 100, 1)
+                if c_denom > 0
+                else 100.0
+            )
+
         effective_total = len(all_tasks) - skipped_tasks
         completion_pct = round((completed_tasks / effective_total) * 100, 1) if effective_total > 0 else 100.0
         pending_tasks = len(all_tasks) - completed_tasks - skipped_tasks
+
+        last_updated = _latest_timestamp(progress)
+        streak_days = self.compute_streak(progress=progress)
+        estimated_finish_date = (
+            self.estimate_finish_date(
+                start_date=start_date,
+                daily_hours=daily_hours,
+                study_days_per_week=study_days_per_week,
+                progress=progress,
+            )
+            if remaining_hours > 0
+            else None
+        )
 
         return ProgressSummary(
             total_tasks=len(all_tasks),
@@ -162,12 +273,16 @@ class PlannerEngine:
             completion_pct=completion_pct,
             current_week=current_week,
             month_breakdown=month_breakdown,
+            streak_days=streak_days,
+            category_breakdown=cat_stats,
+            last_updated=last_updated,
+            estimated_finish_date=estimated_finish_date,
         )
 
     def get_today_tasks(self, daily_hours: float = 2.0) -> list[Task]:
         """Recommend the next pending tasks that fit within daily_hours."""
-        if daily_hours <= 0:
-            raise ValueError("daily_hours must be greater than 0.")
+        if isinstance(daily_hours, bool) or not math.isfinite(daily_hours) or daily_hours <= 0:
+            raise ValueError("daily_hours must be a finite number greater than 0.")
 
         progress = self.storage.load_progress()
         recommended: list[Task] = []
@@ -209,18 +324,66 @@ class PlannerEngine:
         )
 
     def export_report(self, output_path: str | Path | None = None) -> str:
-        """Render the study report and optionally write it to disk."""
+        """Render the study report and optionally write it to disk atomically."""
         progress = self.storage.load_progress()
         summary = self.get_summary()
         rendered = self.exporter.export(self.plan, progress, summary)
 
         if output_path is not None:
-            path = Path(output_path)
-            path.parent.mkdir(parents=True, exist_ok=True)
-            path.write_text(rendered, encoding="utf-8")
+            _atomic_write_text(Path(output_path), rendered)
 
         return rendered
 
 
 def _utc_now_iso() -> str:
     return datetime.now(timezone.utc).replace(microsecond=0).isoformat()
+
+
+def _parse_iso_datetime(value: str) -> datetime | None:
+    try:
+        dt = datetime.fromisoformat(value)
+    except ValueError:
+        return None
+    if dt.tzinfo is None:
+        return dt.replace(tzinfo=timezone.utc)
+    return dt.astimezone(timezone.utc)
+
+
+def _latest_timestamp(progress: dict[str, ProgressEntry]) -> str | None:
+    best_dt: datetime | None = None
+    best_raw: str | None = None
+    for entry in progress.values():
+        dt = _parse_iso_datetime(entry.updated_at)
+        if dt is None:
+            continue
+        if best_dt is None or dt > best_dt:
+            best_dt = dt
+            best_raw = entry.updated_at
+    return best_raw
+
+
+def _atomic_write_text(path: Path, content: str) -> None:
+    """Write text atomically via temp file in the same directory + os.replace."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp_path: Path | None = None
+    try:
+        with tempfile.NamedTemporaryFile(
+            mode="w",
+            encoding="utf-8",
+            dir=path.parent,
+            prefix=f".{path.name}.",
+            suffix=".tmp",
+            delete=False,
+        ) as handle:
+            tmp_path = Path(handle.name)
+            handle.write(content)
+            handle.flush()
+            os.fsync(handle.fileno())
+        os.replace(tmp_path, path)
+    except Exception:
+        if tmp_path is not None and tmp_path.exists():
+            try:
+                tmp_path.unlink()
+            except OSError:
+                pass
+        raise

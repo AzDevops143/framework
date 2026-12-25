@@ -6,6 +6,7 @@ from collections.abc import Callable
 from typing import Any
 
 from aiml_planner.core.engine import PlannerEngine
+from aiml_planner.exporters.csv_exporter import CsvReportExporter
 from aiml_planner.exporters.markdown_exporter import MarkdownReportExporter
 from aiml_planner.models import PlanConfig
 from aiml_planner.providers.json_provider import JsonRoadmapProvider
@@ -65,4 +66,5 @@ def build_default_registry() -> PluginRegistry:
     registry.register_storage("json", lambda cfg: JsonStorageBackend(cfg.progress_path))
     registry.register_scheduler("weekly", lambda _cfg: WeeklyBudgetScheduler())
     registry.register_exporter("markdown", lambda _cfg: MarkdownReportExporter())
+    registry.register_exporter("csv", lambda _cfg: CsvReportExporter())
     return registry
