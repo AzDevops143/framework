@@ -1,0 +1,909 @@
+{
+  "name": "6-Month AI/ML Job Preparation Roadmap",
+  "version": "1.0.0",
+  "description": "A structured 24-week (12 hrs/week, 288 hrs total) beginner-to-job-ready curriculum covering Python engineering, math, classical ML, deep learning, NLP/LLMs, RAG, MLOps, and interview readiness.",
+  "target_role": "Junior AI/ML Engineer / Applied NLP Engineer",
+  "duration_months": 6,
+  "months": [
+    {
+      "month": 1,
+      "title": "Python, Git & Data Foundations",
+      "focus": "Clean Python engineering, Git workflows, NumPy/Pandas data handling, EDA, and SQL essentials.",
+      "milestone_project": "Reusable EDA & Data Cleaning CLI Tool on a real Kaggle dataset",
+      "weeks": [
+        {
+          "week": 1,
+          "title": "Dev Setup, Git & Core Python",
+          "goal": "Set up a clean Python environment and master core data structures, functions, and Git basics.",
+          "tasks": [
+            {
+              "id": "W01-T1",
+              "title": "Set up Python, virtual environments, VS Code, and Git",
+              "hours": 2.0,
+              "category": "practice",
+              "deliverable": "Create a .venv and push your first commit to GitHub.",
+              "resources": ["Python venv docs", "Git Handbook"],
+              "tags": ["setup", "git"]
+            },
+            {
+              "id": "W01-T2",
+              "title": "Python core syntax: lists, dicts, sets, comprehensions, loops",
+              "hours": 4.0,
+              "category": "concept",
+              "deliverable": "Solve 10 beginner Python exercises covering dicts and list comprehensions.",
+              "resources": ["Official Python Tutorial", "Exercism Python track"],
+              "tags": ["python"]
+            },
+            {
+              "id": "W01-T3",
+              "title": "Functions, modules, exceptions, and file I/O (CSV/JSON)",
+              "hours": 4.0,
+              "category": "practice",
+              "deliverable": "Write a script that reads a CSV, cleans missing values, and exports summary JSON.",
+              "resources": ["Real Python: Working with Files"],
+              "tags": ["python", "io"]
+            },
+            {
+              "id": "W01-T4",
+              "title": "Weekly review & Git branching practice",
+              "hours": 2.0,
+              "category": "review",
+              "deliverable": "Practice creating a feature branch, PR, and merge in your repo.",
+              "resources": ["Learn Git Branching"],
+              "tags": ["git", "review"]
+            }
+          ]
+        },
+        {
+          "week": 2,
+          "title": "OOP, Typing, Testing & Framework Basics",
+          "goal": "Write modular, reusable Python code—the foundation of real AI/ML frameworks.",
+          "tasks": [
+            {
+              "id": "W02-T1",
+              "title": "OOP: classes, dataclasses, inheritance, and abstract base classes",
+              "hours": 4.0,
+              "category": "concept",
+              "deliverable": "Implement a BaseModel interface with two simple subclass wrappers.",
+              "resources": ["Real Python: OOP in Python 3", "Python abc & dataclasses docs"],
+              "tags": ["oop", "architecture"]
+            },
+            {
+              "id": "W02-T2",
+              "title": "Type hints, logging, and argparse CLI tools",
+              "hours": 3.0,
+              "category": "practice",
+              "deliverable": "Add type hints and logging to last week's CSV summary script.",
+              "resources": ["Python typing docs", "argparse tutorial"],
+              "tags": ["python", "cli"]
+            },
+            {
+              "id": "W02-T3",
+              "title": "Unit testing fundamentals with unittest / pytest",
+              "hours": 3.0,
+              "category": "practice",
+              "deliverable": "Write 6+ unit tests covering happy paths and edge cases.",
+              "resources": ["pytest getting started"],
+              "tags": ["testing"]
+            },
+            {
+              "id": "W02-T4",
+              "title": "Code review of this framework's PlannerEngine & interfaces",
+              "hours": 2.0,
+              "category": "review",
+              "deliverable": "Write a 5-bullet note explaining Inversion of Control in your own words.",
+              "resources": ["src/aiml_planner/core/engine.py"],
+              "tags": ["architecture", "review"]
+            }
+          ]
+        },
+        {
+          "week": 3,
+          "title": "NumPy, Pandas & Exploratory Data Analysis",
+          "goal": "Manipulate tabular data confidently and visualize patterns.",
+          "tasks": [
+            {
+              "id": "W03-T1",
+              "title": "NumPy arrays, vectorization, broadcasting, and matrix ops",
+              "hours": 3.5,
+              "category": "concept",
+              "deliverable": "Replace slow Python loops with vectorized NumPy operations in a notebook.",
+              "resources": ["NumPy Quickstart"],
+              "tags": ["numpy"]
+            },
+            {
+              "id": "W03-T2",
+              "title": "Pandas DataFrames: filtering, groupby, merge, missing data",
+              "hours": 4.5,
+              "category": "practice",
+              "deliverable": "Clean and aggregate a messy real-world CSV dataset (e.g., Titanic or Housing).",
+              "resources": ["Kaggle Learn: Pandas"],
+              "tags": ["pandas"]
+            },
+            {
+              "id": "W03-T3",
+              "title": "Data visualization with Matplotlib and Seaborn",
+              "hours": 2.5,
+              "category": "practice",
+              "deliverable": "Create 5 informative plots (distribution, boxplot, correlation heatmap, etc.).",
+              "resources": ["Kaggle Learn: Data Visualization"],
+              "tags": ["visualization", "eda"]
+            },
+            {
+              "id": "W03-T4",
+              "title": "Weekly EDA recap & SQL warm-up",
+              "hours": 1.5,
+              "category": "review",
+              "deliverable": "Document 3 data insights from your plots in Markdown.",
+              "resources": ["SQLBolt lessons 1-5"],
+              "tags": ["eda", "sql"]
+            }
+          ]
+        },
+        {
+          "week": 4,
+          "title": "SQL for ML & Month 1 Milestone Project",
+          "goal": "Query datasets cleanly with SQL and ship your first portfolio mini-project.",
+          "tasks": [
+            {
+              "id": "W04-T1",
+              "title": "SQL essentials: SELECT, WHERE, GROUP BY, JOIN, CTEs, window functions",
+              "hours": 4.0,
+              "category": "practice",
+              "deliverable": "Solve 12 SQL queries using SQLite in Python or Mode SQL tutorial.",
+              "resources": ["SQLBolt", "Mode SQL Tutorial"],
+              "tags": ["sql"]
+            },
+            {
+              "id": "W04-T2",
+              "title": "Build Milestone 1: Reusable EDA & Data Cleaning CLI Tool",
+              "hours": 6.0,
+              "category": "project",
+              "deliverable": "GitHub repo with modular code, unit tests, sample dataset report, and clear README.",
+              "resources": ["Kaggle datasets"],
+              "tags": ["project", "portfolio"]
+            },
+            {
+              "id": "W04-T3",
+              "title": "Month 1 retrospective & LinkedIn/GitHub progress post",
+              "hours": 2.0,
+              "category": "review",
+              "deliverable": "Publish clean README + screenshots for Project 1.",
+              "resources": ["Personal GitHub repo"],
+              "tags": ["portfolio", "review"]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "month": 2,
+      "title": "Math for ML & Applied Statistics",
+      "focus": "Intuition-first Linear Algebra, Calculus, Probability, and Statistics—implemented directly in NumPy.",
+      "milestone_project": "Linear & Logistic Regression Implemented from Scratch in NumPy",
+      "weeks": [
+        {
+          "week": 5,
+          "title": "Linear Algebra Intuition",
+          "goal": "Understand vectors, matrices, dot products, norms, and matrix transformations used in ML/DL.",
+          "tasks": [
+            {
+              "id": "W05-T1",
+              "title": "Vectors, dot products, cosine similarity, and norms",
+              "hours": 4.0,
+              "category": "concept",
+              "deliverable": "Implement cosine similarity in NumPy to compare 5 sample sentences/vectors.",
+              "resources": ["3Blue1Brown: Essence of Linear Algebra (Ch 1-5)"],
+              "tags": ["math", "linear-algebra"]
+            },
+            {
+              "id": "W05-T2",
+              "title": "Matrices, multiplication, transpose, inverse, and projections",
+              "hours": 4.0,
+              "category": "concept",
+              "deliverable": "Verify matrix shapes and solve a linear system using numpy.linalg.",
+              "resources": ["3Blue1Brown: Essence of Linear Algebra (Ch 6-9)"],
+              "tags": ["math", "linear-algebra"]
+            },
+            {
+              "id": "W05-T3",
+              "title": "Eigenvalues, eigenvectors, and PCA intuition",
+              "hours": 4.0,
+              "category": "practice",
+              "deliverable": "Reduce a 4D dataset to 2D with NumPy SVD/eigen-decomposition and plot it.",
+              "resources": ["3Blue1Brown Ch 14", "StatQuest: PCA"],
+              "tags": ["math", "pca"]
+            }
+          ]
+        },
+        {
+          "week": 6,
+          "title": "Calculus & Gradient Descent",
+          "goal": "Build rock-solid intuition for derivatives, partial derivatives, chain rule, and optimization.",
+          "tasks": [
+            {
+              "id": "W06-T1",
+              "title": "Derivatives, partial derivatives, and gradients",
+              "hours": 4.0,
+              "category": "concept",
+              "deliverable": "Plot a quadratic loss curve and tangent lines in Matplotlib.",
+              "resources": ["3Blue1Brown: Essence of Calculus (Ch 1-4)"],
+              "tags": ["math", "calculus"]
+            },
+            {
+              "id": "W06-T2",
+              "title": "Chain rule and intuition behind backpropagation",
+              "hours": 4.0,
+              "category": "concept",
+              "deliverable": "Derive gradients for a 2-layer scalar computation graph on paper + code.",
+              "resources": ["Andrej Karpathy: micrograd intro video"],
+              "tags": ["math", "backprop"]
+            },
+            {
+              "id": "W06-T3",
+              "title": "Implement Gradient Descent & learning rate experiments",
+              "hours": 4.0,
+              "category": "practice",
+              "deliverable": "Visualize convergence for too-small, good, and too-large learning rates.",
+              "resources": ["StatQuest: Gradient Descent"],
+              "tags": ["optimization", "numpy"]
+            }
+          ]
+        },
+        {
+          "week": 7,
+          "title": "Probability & Statistics for ML",
+          "goal": "Master distributions, conditional probability, Bayes theorem, and hypothesis testing.",
+          "tasks": [
+            {
+              "id": "W07-T1",
+              "title": "Mean, variance, covariance, correlation, and common distributions",
+              "hours": 4.0,
+              "category": "concept",
+              "deliverable": "Simulate Normal, Binomial, and Poisson distributions in NumPy.",
+              "resources": ["StatQuest: Statistics Fundamentals"],
+              "tags": ["statistics"]
+            },
+            {
+              "id": "W07-T2",
+              "title": "Conditional probability, Bayes theorem, and maximum likelihood",
+              "hours": 4.0,
+              "category": "concept",
+              "deliverable": "Build a tiny Naive Bayes spam-probability calculator in pure Python.",
+              "resources": ["3Blue1Brown: Bayes theorem", "StatQuest: MLE"],
+              "tags": ["probability"]
+            },
+            {
+              "id": "W07-T3",
+              "title": "Hypothesis testing, p-values, confidence intervals, and A/B testing",
+              "hours": 4.0,
+              "category": "practice",
+              "deliverable": "Run an A/B test simulation with scipy.stats and interpret the result.",
+              "resources": ["StatQuest: p-values & Hypothesis Testing"],
+              "tags": ["statistics", "ab-testing"]
+            }
+          ]
+        },
+        {
+          "week": 8,
+          "title": "Month 2 Milestone Project: ML from Scratch",
+          "goal": "Connect math directly to code by building two core algorithms without scikit-learn.",
+          "tasks": [
+            {
+              "id": "W08-T1",
+              "title": "Implement Linear Regression from scratch (NumPy + Gradient Descent)",
+              "hours": 4.5,
+              "category": "project",
+              "deliverable": "Working class with .fit(), .predict(), MSE loss plot, and unit tests.",
+              "resources": ["NumPy docs"],
+              "tags": ["project", "math"]
+            },
+            {
+              "id": "W08-T2",
+              "title": "Implement Logistic Regression from scratch (sigmoid + binary cross-entropy)",
+              "hours": 4.5,
+              "category": "project",
+              "deliverable": "Compare your accuracy against scikit-learn LogisticRegression.",
+              "resources": ["StatQuest: Logistic Regression"],
+              "tags": ["project", "math"]
+            },
+            {
+              "id": "W08-T3",
+              "title": "Month 2 review: Math interview Q&A flashcard notes",
+              "hours": 3.0,
+              "category": "interview",
+              "deliverable": "Write concise answers to 15 common ML math/stats interview questions.",
+              "resources": ["Personal notes"],
+              "tags": ["interview", "review"]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "month": 3,
+      "title": "Classical Machine Learning",
+      "focus": "End-to-end supervised/unsupervised modeling with scikit-learn, XGBoost, proper validation, and feature engineering.",
+      "milestone_project": "End-to-End Tabular ML Pipeline (Churn or Price Prediction) with Cross-Validation & Error Analysis",
+      "weeks": [
+        {
+          "week": 9,
+          "title": "Supervised Learning Core & scikit-learn",
+          "goal": "Learn train/val/test workflows, regression, classification, and scikit-learn Pipelines.",
+          "tasks": [
+            {
+              "id": "W09-T1",
+              "title": "ML workflow, train/val/test splits, and avoiding data leakage",
+              "hours": 3.0,
+              "category": "concept",
+              "deliverable": "Document 5 common data leakage mistakes and how to prevent them.",
+              "resources": ["scikit-learn User Guide: Common Pitfalls"],
+              "tags": ["ml", "best-practices"]
+            },
+            {
+              "id": "W09-T2",
+              "title": "Linear/Ridge/Lasso regression, Logistic Regression, and KNN",
+              "hours": 4.5,
+              "category": "practice",
+              "deliverable": "Build a clean scikit-learn ColumnTransformer + Pipeline baseline.",
+              "resources": ["Kaggle Learn: Intro to ML", "scikit-learn docs"],
+              "tags": ["sklearn"]
+            },
+            {
+              "id": "W09-T3",
+              "title": "Evaluation metrics: RMSE, MAE, R2, Precision, Recall, F1, ROC-AUC",
+              "hours": 4.5,
+              "category": "practice",
+              "deliverable": "Write a reusable evaluation module comparing imbalanced vs balanced metrics.",
+              "resources": ["StatQuest: ROC and AUC", "scikit-learn metrics guide"],
+              "tags": ["evaluation"]
+            }
+          ]
+        },
+        {
+          "week": 10,
+          "title": "Trees, Ensembles & Gradient Boosting",
+          "goal": "Master the strongest tabular ML family used in industry interviews and competitions.",
+          "tasks": [
+            {
+              "id": "W10-T1",
+              "title": "Decision Trees, overfitting, pruning, and Random Forests",
+              "hours": 4.0,
+              "category": "concept",
+              "deliverable": "Compare Decision Tree vs Random Forest bias/variance behavior.",
+              "resources": ["StatQuest: Random Forests"],
+              "tags": ["trees", "ensembles"]
+            },
+            {
+              "id": "W10-T2",
+              "title": "Gradient Boosting: XGBoost and LightGBM fundamentals",
+              "hours": 5.0,
+              "category": "practice",
+              "deliverable": "Train and benchmark Logistic/Linear, Random Forest, and XGBoost.",
+              "resources": ["Kaggle Learn: Intermediate ML", "StatQuest: XGBoost"],
+              "tags": ["xgboost", "boosting"]
+            },
+            {
+              "id": "W10-T3",
+              "title": "Hyperparameter tuning (Grid/RandomizedSearch) & cross-validation",
+              "hours": 3.0,
+              "category": "practice",
+              "deliverable": "Use StratifiedKFold + RandomizedSearchCV and log fold scores.",
+              "resources": ["scikit-learn Cross-Validation docs"],
+              "tags": ["tuning", "validation"]
+            }
+          ]
+        },
+        {
+          "week": 11,
+          "title": "Feature Engineering, Unsupervised ML & Explainability",
+          "goal": "Improve model performance through features, clustering, and SHAP interpretation.",
+          "tasks": [
+            {
+              "id": "W11-T1",
+              "title": "Feature engineering: encoding, scaling, binning, date/text features",
+              "hours": 4.5,
+              "category": "practice",
+              "deliverable": "Create 5 domain features and measure CV score improvement.",
+              "resources": ["Kaggle Learn: Feature Engineering"],
+              "tags": ["features"]
+            },
+            {
+              "id": "W11-T2",
+              "title": "Unsupervised learning: K-Means, DBSCAN, and PCA",
+              "hours": 4.0,
+              "category": "practice",
+              "deliverable": "Segment customers with K-Means and justify k with elbow/silhouette score.",
+              "resources": ["scikit-learn Clustering guide"],
+              "tags": ["unsupervised"]
+            },
+            {
+              "id": "W11-T3",
+              "title": "Model interpretability with Feature Importance & SHAP basics",
+              "hours": 3.5,
+              "category": "practice",
+              "deliverable": "Generate global and local SHAP explanation plots for your best model.",
+              "resources": ["Kaggle Learn: Machine Learning Explainability"],
+              "tags": ["shap", "explainability"]
+            }
+          ]
+        },
+        {
+          "week": 12,
+          "title": "Month 3 Milestone Project: Tabular ML Pipeline",
+          "goal": "Ship a production-structured ML package—not just a messy notebook.",
+          "tasks": [
+            {
+              "id": "W12-T1",
+              "title": "Design & build end-to-end Tabular ML repo (config, train, eval, predict)",
+              "hours": 7.0,
+              "category": "project",
+              "deliverable": "Modular repo saving model artifact, metrics JSON, and confusion matrix/SHAP plots.",
+              "resources": ["Kaggle Churn or House Prices dataset"],
+              "tags": ["project", "portfolio"]
+            },
+            {
+              "id": "W12-T2",
+              "title": "Error analysis & write clear model card / README",
+              "hours": 2.5,
+              "category": "review",
+              "deliverable": "Document baseline vs final scores, top errors, and next improvements.",
+              "resources": ["Google Model Cards overview"],
+              "tags": ["documentation", "portfolio"]
+            },
+            {
+              "id": "W12-T3",
+              "title": "Classical ML interview Q&A drill",
+              "hours": 2.5,
+              "category": "interview",
+              "deliverable": "Answer 20 classical ML questions aloud (bias-variance, leakage, L1/L2, bagging vs boosting).",
+              "resources": ["Personal flashcards"],
+              "tags": ["interview"]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "month": 4,
+      "title": "Deep Learning & NLP Fundamentals",
+      "focus": "PyTorch training loops, neural network best practices, NLP pipelines, embeddings, and Hugging Face Transformers.",
+      "milestone_project": "Fine-Tuned Transformer Text Classifier or Semantic Search App",
+      "weeks": [
+        {
+          "week": 13,
+          "title": "Neural Networks & PyTorch Foundations",
+          "goal": "Write clean PyTorch training and evaluation loops from scratch.",
+          "tasks": [
+            {
+              "id": "W13-T1",
+              "title": "PyTorch tensors, autograd, Dataset, and DataLoader",
+              "hours": 4.0,
+              "category": "concept",
+              "deliverable": "Wrap a custom dataset in PyTorch Dataset + DataLoader.",
+              "resources": ["PyTorch Learn the Basics"],
+              "tags": ["pytorch", "deep-learning"]
+            },
+            {
+              "id": "W13-T2",
+              "title": "MLP architecture, activations, loss functions, Adam/SGD",
+              "hours": 4.0,
+              "category": "practice",
+              "deliverable": "Build a reusable train_one_epoch() and evaluate() loop.",
+              "resources": ["PyTorch Tutorials", "3Blue1Brown: Neural Networks"],
+              "tags": ["pytorch"]
+            },
+            {
+              "id": "W13-T3",
+              "title": "Regularization: dropout, weight decay, batch/layer norm, early stopping",
+              "hours": 4.0,
+              "category": "practice",
+              "deliverable": "Log train vs val loss curves and reduce overfitting clearly.",
+              "resources": ["PyTorch docs"],
+              "tags": ["regularization"]
+            }
+          ]
+        },
+        {
+          "week": 14,
+          "title": "CNNs, Transfer Learning & Classical NLP",
+          "goal": "Get practical exposure to vision transfer learning and strong NLP baselines.",
+          "tasks": [
+            {
+              "id": "W14-T1",
+              "title": "CNN intuition & transfer learning with a pretrained vision model",
+              "hours": 3.5,
+              "category": "practice",
+              "deliverable": "Fine-tune a small pretrained ResNet/MobileNet on a tiny image dataset.",
+              "resources": ["PyTorch Transfer Learning Tutorial"],
+              "tags": ["cnn", "vision"]
+            },
+            {
+              "id": "W14-T2",
+              "title": "NLP basics: text cleaning, tokenization, bag-of-words, TF-IDF",
+              "hours": 4.5,
+              "category": "practice",
+              "deliverable": "Build a fast TF-IDF + Logistic Regression text classification baseline.",
+              "resources": ["scikit-learn Text Feature Extraction"],
+              "tags": ["nlp", "tfidf"]
+            },
+            {
+              "id": "W14-T3",
+              "title": "Word & sentence embeddings intuition and similarity search",
+              "hours": 4.0,
+              "category": "concept",
+              "deliverable": "Compute sentence embeddings and retrieve top-3 similar documents.",
+              "resources": ["Sentence-Transformers docs"],
+              "tags": ["nlp", "embeddings"]
+            }
+          ]
+        },
+        {
+          "week": 15,
+          "title": "Attention, Transformers & Hugging Face",
+          "goal": "Understand how Transformers work and use Hugging Face effectively.",
+          "tasks": [
+            {
+              "id": "W15-T1",
+              "title": "Self-attention, multi-head attention, positional encoding, encoder vs decoder",
+              "hours": 4.5,
+              "category": "concept",
+              "deliverable": "Draw the Transformer block and explain Q, K, V in plain English.",
+              "resources": ["The Illustrated Transformer (Jay Alammar)", "3Blue1Brown: Attention"],
+              "tags": ["transformers", "nlp"]
+            },
+            {
+              "id": "W15-T2",
+              "title": "Hugging Face ecosystem: pipelines, tokenizers, datasets, Trainer",
+              "hours": 4.5,
+              "category": "practice",
+              "deliverable": "Run zero-shot, sentiment, and embedding inference using Hugging Face.",
+              "resources": ["Hugging Face NLP Course (Ch 1-3)"],
+              "tags": ["huggingface", "nlp"]
+            },
+            {
+              "id": "W15-T3",
+              "title": "Transfer learning vs fine-tuning vs LoRA conceptual overview",
+              "hours": 3.0,
+              "category": "concept",
+              "deliverable": "Compare when to use TF-IDF, pretrained embeddings, fine-tuning, or prompting.",
+              "resources": ["Hugging Face PEFT docs"],
+              "tags": ["llm", "fine-tuning"]
+            }
+          ]
+        },
+        {
+          "week": 16,
+          "title": "Month 4 Milestone Project: NLP / Transformer App",
+          "goal": "Ship a strong NLP portfolio project comparing a classical baseline against a Transformer.",
+          "tasks": [
+            {
+              "id": "W16-T1",
+              "title": "Fine-tune a small pretrained Transformer (e.g., DistilBERT) on a text task",
+              "hours": 6.5,
+              "category": "project",
+              "deliverable": "Compare TF-IDF baseline vs DistilBERT (F1, confusion matrix, latency).",
+              "resources": ["Hugging Face Course", "Google Colab free GPU"],
+              "tags": ["project", "nlp", "portfolio"]
+            },
+            {
+              "id": "W16-T2",
+              "title": "Package inference script, error analysis, and clean README",
+              "hours": 3.0,
+              "category": "review",
+              "deliverable": "GitHub repo with single-command inference and error examples.",
+              "resources": ["Personal GitHub repo"],
+              "tags": ["portfolio"]
+            },
+            {
+              "id": "W16-T3",
+              "title": "Deep Learning & NLP interview drill",
+              "hours": 2.5,
+              "category": "interview",
+              "deliverable": "Answer 15 questions on backprop, overfitting, embeddings, and attention.",
+              "resources": ["Personal flashcards"],
+              "tags": ["interview"]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "month": 5,
+      "title": "LLMs, RAG & Applied AI Engineering",
+      "focus": "Prompt engineering, structured outputs, RAG pipelines, LLM evaluation, FastAPI serving, and Docker.",
+      "milestone_project": "Production-Style RAG Assistant with FastAPI, Automated Evals, and Docker",
+      "weeks": [
+        {
+          "week": 17,
+          "title": "Modern LLM Application Engineering",
+          "goal": "Build reliable, testable LLM workflows with structured outputs and tool calling.",
+          "tasks": [
+            {
+              "id": "W17-T1",
+              "title": "Prompt design patterns, system instructions, few-shot, chain-of-thought",
+              "hours": 3.5,
+              "category": "concept",
+              "deliverable": "Build a prompt template module comparing 3 prompt versions on 10 test inputs.",
+              "resources": ["Prompt Engineering Guide"],
+              "tags": ["llm", "prompting"]
+            },
+            {
+              "id": "W17-T2",
+              "title": "Structured JSON outputs, schema validation (Pydantic), and error handling",
+              "hours": 4.5,
+              "category": "practice",
+              "deliverable": "Extract validated JSON entities from raw text with retries/fallbacks.",
+              "resources": ["Pydantic docs", "Model provider API quickstart"],
+              "tags": ["llm", "pydantic"]
+            },
+            {
+              "id": "W17-T3",
+              "title": "Function/tool calling and simple agent loop fundamentals",
+              "hours": 4.0,
+              "category": "practice",
+              "deliverable": "Build a safe 2-tool assistant (e.g., calculator + local doc lookup).",
+              "resources": ["Provider tool-calling docs"],
+              "tags": ["agents", "tools"]
+            }
+          ]
+        },
+        {
+          "week": 18,
+          "title": "RAG (Retrieval-Augmented Generation)",
+          "goal": "Design accurate, grounded document Q&A pipelines instead of blind LLM wrappers.",
+          "tasks": [
+            {
+              "id": "W18-T1",
+              "title": "Document ingestion, chunking strategies, and metadata tagging",
+              "hours": 4.0,
+              "category": "practice",
+              "deliverable": "Implement a chunker with overlap and source-page metadata.",
+              "resources": ["LangChain/LlamaIndex conceptual docs"],
+              "tags": ["rag", "chunking"]
+            },
+            {
+              "id": "W18-T2",
+              "title": "Vector databases (FAISS/Chroma) & hybrid retrieval (BM25 + dense)",
+              "hours": 4.5,
+              "category": "practice",
+              "deliverable": "Build a local vector index and inspect top-k retrieved chunks.",
+              "resources": ["FAISS wiki", "Chroma docs"],
+              "tags": ["rag", "vector-db"]
+            },
+            {
+              "id": "W18-T3",
+              "title": "Grounded generation, citations, and 'I don't know' fallback",
+              "hours": 3.5,
+              "category": "practice",
+              "deliverable": "Return answers with source citations and reject out-of-scope questions.",
+              "resources": ["RAG architecture articles"],
+              "tags": ["rag", "grounding"]
+            }
+          ]
+        },
+        {
+          "week": 19,
+          "title": "LLM Evaluation, Guardrails & FastAPI",
+          "goal": "Measure quality objectively and expose AI pipelines as clean web APIs.",
+          "tasks": [
+            {
+              "id": "W19-T1",
+              "title": "Build a golden eval dataset & RAG/LLM metrics (faithfulness, relevance, recall@k)",
+              "hours": 4.5,
+              "category": "practice",
+              "deliverable": "Create 20 Q&A eval pairs and an automated evaluation script.",
+              "resources": ["Ragas docs", "OpenAI Evals guide"],
+              "tags": ["evals", "rag"]
+            },
+            {
+              "id": "W19-T2",
+              "title": "Guardrails: prompt injection basics, PII scrubbing, latency & cost logging",
+              "hours": 3.0,
+              "category": "concept",
+              "deliverable": "Add token/latency logging and input length checks to your app.",
+              "resources": ["OWASP Top 10 for LLM Apps"],
+              "tags": ["security", "observability"]
+            },
+            {
+              "id": "W19-T3",
+              "title": "Serve your ML/NLP/RAG model using FastAPI + Pydantic",
+              "hours": 4.5,
+              "category": "practice",
+              "deliverable": "REST API with /health and /predict (or /ask) endpoints and auto Swagger docs.",
+              "resources": ["FastAPI official tutorial"],
+              "tags": ["fastapi", "deployment"]
+            }
+          ]
+        },
+        {
+          "week": 20,
+          "title": "Month 5 Capstone: Dockerized RAG / AI API",
+          "goal": "Deliver your flagship applied AI portfolio project ready to show recruiters.",
+          "tasks": [
+            {
+              "id": "W20-T1",
+              "title": "Containerize your FastAPI RAG service with Docker & .env config",
+              "hours": 4.5,
+              "category": "project",
+              "deliverable": "Working Dockerfile + docker-compose.yml (no hardcoded secrets!).",
+              "resources": ["Docker Get Started guide"],
+              "tags": ["docker", "project"]
+            },
+            {
+              "id": "W20-T2",
+              "title": "Integrate evaluation report, tests, and architecture diagram",
+              "hours": 5.0,
+              "category": "project",
+              "deliverable": "GitHub repo with passing tests, eval table, Mermaid diagram, and demo GIF/screenshots.",
+              "resources": ["Mermaid docs"],
+              "tags": ["portfolio", "project"]
+            },
+            {
+              "id": "W20-T3",
+              "title": "LLM & RAG interview practice",
+              "hours": 2.5,
+              "category": "interview",
+              "deliverable": "Prepare crisp explanations of chunking tradeoffs, hallucination mitigation, and evals.",
+              "resources": ["Personal notes"],
+              "tags": ["interview"]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "month": 6,
+      "title": "MLOps, System Design & Job Readiness",
+      "focus": "CI/CD, experiment tracking, ML system design, DSA refresher, portfolio polish, resume, mock interviews, and applications.",
+      "milestone_project": "Job-Ready AI/ML Portfolio (3-4 Strong Repos) + Active Interview Pipeline",
+      "weeks": [
+        {
+          "week": 21,
+          "title": "MLOps Essentials & CI/CD",
+          "goal": "Show employers you can ship and maintain ML systems reliably.",
+          "tasks": [
+            {
+              "id": "W21-T1",
+              "title": "Experiment tracking with MLflow (runs, params, metrics, model registry)",
+              "hours": 4.0,
+              "category": "practice",
+              "deliverable": "Log 5 runs from your Month 3 or Month 4 project into local MLflow UI.",
+              "resources": ["MLflow Quickstart"],
+              "tags": ["mlops", "mlflow"]
+            },
+            {
+              "id": "W21-T2",
+              "title": "CI/CD automation with GitHub Actions (linting + unit tests)",
+              "hours": 4.0,
+              "category": "practice",
+              "deliverable": "Add a working .github/workflows/ci.yml running ruff/pytest on every push.",
+              "resources": ["GitHub Actions Quickstart"],
+              "tags": ["mlops", "ci-cd"]
+            },
+            {
+              "id": "W21-T3",
+              "title": "Production monitoring concepts: data drift, concept drift, retraining",
+              "hours": 4.0,
+              "category": "concept",
+              "deliverable": "Write a monitoring checklist for your flagship project's README.",
+              "resources": ["Evidently AI blog: ML monitoring"],
+              "tags": ["mlops", "monitoring"]
+            }
+          ]
+        },
+        {
+          "week": 22,
+          "title": "DSA Refresher & ML System Design",
+          "goal": "Pass technical coding screens and system design discussions confidently.",
+          "tasks": [
+            {
+              "id": "W22-T1",
+              "title": "Python DSA basics: arrays, hash maps, strings, two pointers, Big-O",
+              "hours": 5.0,
+              "category": "interview",
+              "deliverable": "Solve 12 easy/medium coding problems cleanly without peeking.",
+              "resources": ["NeetCode 150 (Easy subset)", "LeetCode"],
+              "tags": ["dsa", "interview"]
+            },
+            {
+              "id": "W22-T2",
+              "title": "ML System Design framework (requirements, data, features, model, eval, serving)",
+              "hours": 4.0,
+              "category": "interview",
+              "deliverable": "Write 2 one-page designs: Spam Classifier and Recommendation/RAG System.",
+              "resources": ["Chip Huyen: Designing ML Systems notes"],
+              "tags": ["system-design", "interview"]
+            },
+            {
+              "id": "W22-T3",
+              "title": "SQL & Python live-coding timed mock",
+              "hours": 3.0,
+              "category": "interview",
+              "deliverable": "Complete one 60-min timed Python + SQL practice test.",
+              "resources": ["StrataScratch / HackerRank"],
+              "tags": ["sql", "interview"]
+            }
+          ]
+        },
+        {
+          "week": 23,
+          "title": "Portfolio Polish, Resume & GitHub Branding",
+          "goal": "Turn your hard work into recruiter-friendly proof of skill.",
+          "tasks": [
+            {
+              "id": "W23-T1",
+              "title": "Write an ATS-friendly 1-page AI/ML resume with quantified project impact",
+              "hours": 4.0,
+              "category": "interview",
+              "deliverable": "Final PDF resume reviewed against 5 target job descriptions.",
+              "resources": ["Target JD keyword checklist"],
+              "tags": ["resume", "job-search"]
+            },
+            {
+              "id": "W23-T2",
+              "title": "Polish GitHub profile README + pin your top 3-4 repos",
+              "hours": 4.0,
+              "category": "project",
+              "deliverable": "Every pinned repo has: problem statement, architecture, metrics, quickstart, and demo.",
+              "resources": ["GitHub profile repo"],
+              "tags": ["portfolio", "github"]
+            },
+            {
+              "id": "W23-T3",
+              "title": "Optimize LinkedIn profile & prepare 5 STAR behavioral stories",
+              "hours": 4.0,
+              "category": "interview",
+              "deliverable": "Draft 5 STAR stories (debugging, trade-off, learning fast, teamwork, failure).",
+              "resources": ["Personal notes"],
+              "tags": ["behavioral", "job-search"]
+            }
+          ]
+        },
+        {
+          "week": 24,
+          "title": "Mock Interviews, Networking & Job Applications",
+          "goal": "Launch a disciplined job search while closing remaining weak spots.",
+          "tasks": [
+            {
+              "id": "W24-T1",
+              "title": "Targeted applications: apply to 15-20 well-matched AI/ML, NLP, or Data/ML roles",
+              "hours": 4.0,
+              "category": "interview",
+              "deliverable": "Track every application, JD, tailored resume version, and status in a sheet.",
+              "resources": ["LinkedIn Jobs, Wellfound, company career pages"],
+              "tags": ["applications", "job-search"]
+            },
+            {
+              "id": "W24-T2",
+              "title": "Cold outreach & referrals (10 thoughtful messages to engineers/hiring managers)",
+              "hours": 2.5,
+              "category": "interview",
+              "deliverable": "Send personalized messages linking directly to your flagship project demo.",
+              "resources": ["LinkedIn"],
+              "tags": ["networking", "job-search"]
+            },
+            {
+              "id": "W24-T3",
+              "title": "Complete 2 full mock interviews (1 ML/project deep-dive + 1 coding/SQL)",
+              "hours": 3.5,
+              "category": "interview",
+              "deliverable": "Record weak areas and create a 2-week targeted revision list.",
+              "resources": ["Peer mock / Pramp / self-recording"],
+              "tags": ["mock-interview"]
+            },
+            {
+              "id": "W24-T4",
+              "title": "Final roadmap retrospective & ongoing post-6-month plan",
+              "hours": 2.0,
+              "category": "review",
+              "deliverable": "Run `python planner.py export --out ROADMAP.md` and celebrate finishing 6 months!",
+              "resources": ["aiml-planner CLI"],
+              "tags": ["review", "milestone"]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

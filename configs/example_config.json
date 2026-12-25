@@ -1,0 +1,11 @@
+{
+  "roadmap_path": "configs/aiml_6month_roadmap.json",
+  "progress_path": "data/progress.json",
+  "daily_hours": 2.0,
+  "study_days_per_week": 6,
+  "start_date": "2026-12-28",
+  "provider": "json",
+  "storage": "json",
+  "scheduler": "weekly",
+  "exporter": "markdown"
+}
