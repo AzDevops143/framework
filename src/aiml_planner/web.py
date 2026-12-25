@@ -5,7 +5,9 @@ from __future__ import annotations
 import json
 import math
 import os
+import re
 import tempfile
+import threading
 from datetime import date, datetime, timedelta, timezone
 from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -15,7 +17,12 @@ from urllib.parse import parse_qs, urlparse
 
 from aiml_planner.core.engine import PlannerEngine
 from aiml_planner.exporters.csv_exporter import CsvReportExporter
-from aiml_planner.models import TaskCategory, TaskStatus
+from aiml_planner.models import ProgressEntry, TaskCategory, TaskStatus
+from aiml_planner.providers.json_provider import JsonRoadmapProvider
+from aiml_planner.storage.json_storage import JsonStorageBackend
+
+NON_ROADMAP_CONFIGS = {"tutors.json", "example_config.json"}
+SAFE_FILENAME_RE = re.compile(r"[^a-zA-Z0-9_-]+")
 
 MAX_REQUEST_BYTES = 1_048_576  # 1 MiB safety limit for POST bodies
 MAX_NOTES_LENGTH = 4000
@@ -1359,6 +1366,148 @@ DASHBOARD_HTML = r"""<!DOCTYPE html>
     color: #ffffff;
   }
   .tutor-link-btn.primary-interactive:hover { background: #065f46; border-color: #065f46; }
+
+  /* Data & Profiles Modal */
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 90;
+    background: rgba(15, 23, 42, 0.48);
+    backdrop-filter: blur(4px);
+    -webkit-backdrop-filter: blur(4px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+  }
+  .modal {
+    width: 100%;
+    max-width: 620px;
+    max-height: calc(100vh - 32px);
+    overflow-y: auto;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    box-shadow: var(--shadow-md);
+    padding: 20px 22px;
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+  }
+  .modal-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid var(--border);
+  }
+  .modal-head h2 {
+    margin: 0;
+    font-size: 1.08rem;
+    font-weight: 750;
+    color: var(--text);
+  }
+  .modal-section {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .modal-section h3 {
+    margin: 0;
+    font-size: 0.78rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--text-muted);
+  }
+  .profile-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .profile-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 12px 14px;
+    border-radius: 11px;
+    border: 1px solid var(--border);
+    background: var(--bg);
+    flex-wrap: wrap;
+  }
+  .profile-row.active {
+    background: var(--accent-soft);
+    border-color: var(--accent);
+  }
+  .profile-info { min-width: 0; flex: 1 1 240px; }
+  .profile-name {
+    font-size: 0.92rem;
+    font-weight: 700;
+    color: var(--text);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .profile-meta {
+    font-size: 0.78rem;
+    color: var(--text-secondary);
+    margin-top: 2px;
+  }
+  .data-action-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+  }
+  .file-input {
+    font-size: 0.8rem;
+    color: var(--text-secondary);
+    max-width: 100%;
+    flex: 1 1 210px;
+    min-width: 0;
+  }
+  .modal-msg {
+    font-size: 0.82rem;
+    padding: 8px 11px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+  }
+  .modal-msg.ok {
+    background: var(--green-soft);
+    border-color: var(--green-border);
+    color: var(--green-text);
+  }
+  .modal-msg.err {
+    background: var(--red-soft);
+    border-color: var(--red-border);
+    color: var(--red-text);
+  }
+  .danger-zone {
+    padding: 13px 14px;
+    border-radius: 11px;
+    background: var(--red-soft);
+    border: 1px solid var(--red-border);
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .danger-zone p {
+    margin: 0;
+    font-size: 0.82rem;
+    color: var(--red-text);
+  }
+  .btn-danger {
+    background: #b91c1c;
+    color: #ffffff;
+    border-color: #b91c1c;
+  }
+  .btn-danger:hover:not(:disabled) {
+    background: #991b1b;
+    border-color: #991b1b;
+  }
   .res-link-text {
     overflow: hidden;
     text-overflow: ellipsis;
@@ -1597,6 +1746,9 @@ DASHBOARD_HTML = r"""<!DOCTYPE html>
         <button id="tab-tutors" class="tab-btn" role="tab" aria-selected="false" aria-controls="view-tutors" data-view="tutors">Tutors &amp; Docs</button>
       </div>
       <div class="header-right-tools">
+        <button id="data-btn" class="btn btn-icon" type="button" aria-label="Profiles and data backup" aria-haspopup="dialog" aria-controls="data-modal" title="Profiles, backup, restore &amp; reset (d)">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/></svg>
+        </button>
         <button id="shortcuts-btn" class="btn btn-icon" type="button" aria-label="Keyboard shortcuts" aria-expanded="false" aria-controls="shortcuts-popover" title="Keyboard shortcuts (?)">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
         </button>
@@ -1607,6 +1759,7 @@ DASHBOARD_HTML = r"""<!DOCTYPE html>
             <li class="shortcut-item"><span>Roadmap view</span><span class="kbd">1</span></li>
             <li class="shortcut-item"><span>Schedule view</span><span class="kbd">2</span></li>
             <li class="shortcut-item"><span>Tutors &amp; Docs</span><span class="kbd">3</span></li>
+            <li class="shortcut-item"><span>Profiles &amp; Data</span><span class="kbd">d</span></li>
             <li class="shortcut-item"><span>Toggle light / dark</span><span class="kbd">t</span></li>
             <li class="shortcut-item"><span>Save inline note</span><span class="kbd">Enter</span></li>
             <li class="shortcut-item"><span>Close / cancel</span><span class="kbd">Esc</span></li>
@@ -1668,7 +1821,7 @@ DASHBOARD_HTML = r"""<!DOCTYPE html>
 
     <div class="card">
       <div class="viz-head">
-        <h2>24-Week Roadmap Heatmap</h2>
+        <h2 id="heatmap-heading">24-Week Roadmap Heatmap</h2>
         <span id="heatmap-sub">Click any week to jump</span>
       </div>
       <div class="heatmap-wrap" id="heatmap-grid"></div>
@@ -1749,7 +1902,7 @@ DASHBOARD_HTML = r"""<!DOCTYPE html>
     <div class="card">
       <div class="today-header" style="margin-bottom:8px;">
         <div>
-          <h2 style="margin:0;font-size:1.05rem;">Dated 6-Month Study Schedule</h2>
+          <h2 id="schedule-heading" style="margin:0;font-size:1.05rem;">Dated 6-Month Study Schedule</h2>
           <p class="stat-sub" style="margin:3px 0 0;" id="schedule-summary">Plan every remaining task onto real calendar dates.</p>
         </div>
         <div class="schedule-controls">
@@ -1836,6 +1989,55 @@ DASHBOARD_HTML = r"""<!DOCTYPE html>
   </section>
 </main>
 
+<div id="data-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="data-modal-title">
+  <div class="modal">
+    <div class="modal-head">
+      <h2 id="data-modal-title">Profiles &amp; Data Management</h2>
+      <button id="data-modal-close" class="btn btn-sm btn-ghost" type="button" aria-label="Close modal">&times;</button>
+    </div>
+
+    <div id="data-modal-msg" class="modal-msg hidden" role="status" aria-live="polite"></div>
+
+    <section class="modal-section">
+      <h3>Roadmap Profiles</h3>
+      <div id="profile-list" class="profile-list">
+        <span class="stat-sub">Loading profiles…</span>
+      </div>
+    </section>
+
+    <section class="modal-section">
+      <h3>Backup &amp; Restore Progress</h3>
+      <div class="data-action-row">
+        <a id="backup-download-link" class="btn btn-primary btn-sm" href="/api/backup" download>
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          <span>Download Backup JSON</span>
+        </a>
+        <span class="stat-sub" style="margin:0;">Saves current profile's tasks &amp; notes.</span>
+      </div>
+      <div class="data-action-row">
+        <label for="restore-file-input" class="sr-only">Choose backup JSON file</label>
+        <input id="restore-file-input" class="file-input" type="file" accept=".json,application/json" />
+        <button id="restore-btn" class="btn btn-sm" type="button">Restore JSON</button>
+      </div>
+    </section>
+
+    <section class="modal-section">
+      <h3>Reset Progress</h3>
+      <div class="danger-zone">
+        <p id="reset-desc">Clears saved progress only for the currently active profile. Other profiles remain untouched.</p>
+        <div id="reset-step-1" class="data-action-row">
+          <button id="reset-open-confirm" class="btn btn-sm" type="button" style="color:var(--red-text);border-color:var(--red-border);">Reset active profile…</button>
+        </div>
+        <div id="reset-step-2" class="data-action-row hidden">
+          <span style="font-size:0.8rem;font-weight:700;color:var(--red-text);">Are you sure? This cannot be undone.</span>
+          <button id="reset-confirm-btn" class="btn btn-sm btn-danger" type="button">Yes, reset progress</button>
+          <button id="reset-cancel-btn" class="btn btn-sm" type="button">Cancel</button>
+        </div>
+      </div>
+    </section>
+  </div>
+</div>
+
 <div class="toast-wrap" id="toast-wrap" aria-live="polite" aria-atomic="false"></div>
 
 <script>
@@ -1851,6 +2053,7 @@ DASHBOARD_HTML = r"""<!DOCTYPE html>
 
   let STATE = null;
   let TUTORS = null;
+  let PROFILES = null;
   let selectedMonth = 1;
   let statusFilter = "all";
   let categoryFilter = "all";
@@ -2127,10 +2330,22 @@ DASHBOARD_HTML = r"""<!DOCTYPE html>
       selectedMonth = Math.min(STATE.plan.duration_months, Math.ceil(STATE.summary.current_week / 4));
       initializedMonth = true;
     }
+    if (selectedMonth > STATE.plan.duration_months) {
+      selectedMonth = 1;
+    }
 
+    document.title = STATE.plan.name;
     document.getElementById("plan-title").textContent = STATE.plan.name;
     document.getElementById("plan-subtitle").textContent =
       `Target: ${STATE.plan.target_role} · ${STATE.plan.duration_months} months · ${STATE.summary.total_hours.toFixed(1)} hrs`;
+    const tabSched = document.getElementById("tab-schedule");
+    if (tabSched) tabSched.textContent = `${STATE.plan.duration_months}-Month Schedule`;
+    const schedHeading = document.getElementById("schedule-heading");
+    if (schedHeading) schedHeading.textContent = `Dated ${STATE.plan.duration_months}-Month Study Schedule`;
+    const resetDesc = document.getElementById("reset-desc");
+    if (resetDesc) {
+      resetDesc.textContent = `Clears saved progress only for "${STATE.plan.name}". Other roadmap profiles remain untouched.`;
+    }
 
     renderStats();
     renderCategoryViz();
@@ -2277,6 +2492,8 @@ DASHBOARD_HTML = r"""<!DOCTYPE html>
     }
 
     const doneWeeks = weeks.filter((w) => w.completion_pct >= 100).length;
+    const heatHeading = document.getElementById("heatmap-heading");
+    if (heatHeading) heatHeading.textContent = `${weeks.length}-Week Roadmap Heatmap`;
     document.getElementById("heatmap-sub").textContent = `${doneWeeks}/${weeks.length} weeks complete · click to jump`;
 
     const rows = [];
@@ -2309,7 +2526,7 @@ DASHBOARD_HTML = r"""<!DOCTYPE html>
     if (!STATE.today.length) {
       sub.textContent = "All tasks complete!";
       sub.className = "badge status-done";
-      list.innerHTML = `<div class="stat-sub">Every task in your 6-month roadmap is complete. Huge milestone!</div>`;
+      list.innerHTML = `<div class="stat-sub">Every task in your ${STATE.plan.duration_months}-month roadmap is complete. Huge milestone!</div>`;
       return;
     }
     const total = STATE.today.reduce((a, t) => a + t.hours, 0);
@@ -2324,7 +2541,7 @@ DASHBOARD_HTML = r"""<!DOCTYPE html>
       <button class="month-card ${selectedMonth === 0 ? "selected" : ""}" type="button" data-select-month="0" aria-pressed="${selectedMonth === 0}">
         <div>
           <span class="month-kicker"><span>Overview</span><span class="num">${s.completion_pct.toFixed(0)}%</span></span>
-          <div class="month-name">All 6 Months</div>
+          <div class="month-name">All ${STATE.plan.duration_months} Months</div>
         </div>
         <div>
           <div class="month-meta num">${s.completed_tasks}/${s.total_tasks} · ${s.completed_hours.toFixed(0)}/${s.total_hours.toFixed(0)}h</div>
@@ -2729,6 +2946,150 @@ DASHBOARD_HTML = r"""<!DOCTYPE html>
     btn.setAttribute("aria-expanded", String(shouldOpen));
   }
 
+  // ---------- Data & Profiles Modal ----------
+  function showModalMsg(text, isError = false) {
+    const el = document.getElementById("data-modal-msg");
+    el.textContent = text;
+    el.className = "modal-msg " + (isError ? "err" : "ok");
+    el.classList.remove("hidden");
+  }
+
+  function clearModalMsg() {
+    const el = document.getElementById("data-modal-msg");
+    el.classList.add("hidden");
+    el.textContent = "";
+  }
+
+  function setResetConfirmOpen(open) {
+    document.getElementById("reset-step-1").classList.toggle("hidden", open);
+    document.getElementById("reset-step-2").classList.toggle("hidden", !open);
+  }
+
+  function openDataModal() {
+    toggleShortcutsPopover(false);
+    clearModalMsg();
+    setResetConfirmOpen(false);
+    document.getElementById("data-modal").classList.remove("hidden");
+    loadProfiles();
+  }
+
+  function closeDataModal() {
+    document.getElementById("data-modal").classList.add("hidden");
+    setResetConfirmOpen(false);
+  }
+
+  async function loadProfiles() {
+    const list = document.getElementById("profile-list");
+    list.innerHTML = `<span class="stat-sub">Loading available roadmaps…</span>`;
+    try {
+      PROFILES = await apiFetch("/api/profiles");
+      renderProfiles();
+    } catch (err) {
+      list.innerHTML = `<span class="stat-sub" style="color:var(--red-text)">${escapeHtml(err.message)}</span>`;
+    }
+  }
+
+  function renderProfiles() {
+    const list = document.getElementById("profile-list");
+    const items = (PROFILES && Array.isArray(PROFILES.profiles)) ? PROFILES.profiles : [];
+    const active = PROFILES ? PROFILES.active : "";
+    if (!items.length) {
+      list.innerHTML = `<span class="stat-sub">No roadmap profiles found in <code class="inline-code">configs/</code>.</span>`;
+      return;
+    }
+    list.innerHTML = items.map((p) => {
+      const isActive = p.id === active;
+      return `
+        <div class="profile-row ${isActive ? "active" : ""}">
+          <div class="profile-info">
+            <div class="profile-name">
+              <span>${escapeHtml(p.name)}</span>
+              ${isActive ? '<span class="badge status-done">Active</span>' : ""}
+            </div>
+            <div class="profile-meta num">${escapeHtml(p.target_role)} · ${p.duration_months}m · ${p.total_weeks}w · ${Number(p.total_hours).toFixed(0)}h · <code class="inline-code">${escapeHtml(p.id)}</code></div>
+          </div>
+          ${isActive
+            ? ""
+            : `<button type="button" class="btn btn-sm btn-primary" data-switch-profile="${escapeHtml(p.id)}">Switch</button>`}
+        </div>
+      `;
+    }).join("");
+  }
+
+  async function switchProfile(profileId) {
+    try {
+      const nextState = await apiFetch("/api/profile", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id: profileId }),
+      });
+      selectedMonth = 1;
+      initializedMonth = false;
+      collapsedWeeks.clear();
+      openNoteEditors.clear();
+      await refreshAll();
+      await loadProfiles();
+      if (currentView === "schedule") loadSchedule();
+      showModalMsg(`Switched to ${nextState.plan.name}`);
+      showToast(`Active roadmap: ${nextState.plan.name}`);
+    } catch (err) {
+      showModalMsg(`Could not switch profile: ${err.message}`, true);
+      showToast(err.message, { error: true });
+    }
+  }
+
+  async function restoreBackupFile() {
+    const input = document.getElementById("restore-file-input");
+    const file = input.files && input.files[0];
+    if (!file) {
+      showModalMsg("Please select a backup .json file first.", true);
+      return;
+    }
+    let parsed;
+    try {
+      const raw = await file.text();
+      parsed = JSON.parse(raw);
+    } catch (_) {
+      showModalMsg("Selected file is not valid JSON.", true);
+      return;
+    }
+    try {
+      const resp = await apiFetch("/api/restore", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(parsed),
+      });
+      input.value = "";
+      await refreshAll();
+      if (currentView === "schedule") loadSchedule();
+      showModalMsg(`Restored ${resp.restored_count} progress entr${resp.restored_count === 1 ? "y" : "ies"} into active profile.`);
+      showToast(`Restored ${resp.restored_count} entries`);
+    } catch (err) {
+      showModalMsg(`Restore failed: ${err.message}`, true);
+      showToast(`Restore failed: ${err.message}`, { error: true });
+    }
+  }
+
+  async function confirmResetProgress() {
+    try {
+      await apiFetch("/api/reset", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ confirm: true }),
+      });
+      setResetConfirmOpen(false);
+      selectedMonth = 1;
+      initializedMonth = false;
+      await refreshAll();
+      if (currentView === "schedule") loadSchedule();
+      showModalMsg("Progress cleared for the active profile.");
+      showToast("Active profile progress reset");
+    } catch (err) {
+      showModalMsg(`Reset failed: ${err.message}`, true);
+      showToast(`Reset failed: ${err.message}`, { error: true });
+    }
+  }
+
   // ---------- Mutations ----------
   async function updateTask(taskId, newStatus, explicitNotes, skipUndoToast = false) {
     const existing = findTaskById(taskId);
@@ -2862,6 +3223,15 @@ DASHBOARD_HTML = r"""<!DOCTYPE html>
     document.getElementById("tab-tutors").addEventListener("click", () => switchView("tutors"));
     document.getElementById("export-btn").addEventListener("click", () => exportRoadmap("markdown"));
     document.getElementById("export-csv-btn").addEventListener("click", () => exportRoadmap("csv"));
+    document.getElementById("data-btn").addEventListener("click", openDataModal);
+    document.getElementById("data-modal-close").addEventListener("click", closeDataModal);
+    document.getElementById("data-modal").addEventListener("click", (e) => {
+      if (e.target.id === "data-modal") closeDataModal();
+    });
+    document.getElementById("restore-btn").addEventListener("click", restoreBackupFile);
+    document.getElementById("reset-open-confirm").addEventListener("click", () => setResetConfirmOpen(true));
+    document.getElementById("reset-cancel-btn").addEventListener("click", () => setResetConfirmOpen(false));
+    document.getElementById("reset-confirm-btn").addEventListener("click", confirmResetProgress);
     document.getElementById("shortcuts-btn").addEventListener("click", (e) => {
       e.stopPropagation();
       toggleShortcutsPopover();
@@ -2963,11 +3333,17 @@ DASHBOARD_HTML = r"""<!DOCTYPE html>
       const tutorMonthJump = e.target.closest("[data-tutor-jump-month]");
       if (tutorMonthJump) {
         const m = Number(tutorMonthJump.dataset.tutorJumpMonth);
-        selectedMonth = m;
+        const maxM = STATE ? STATE.plan.duration_months : 6;
+        selectedMonth = Math.min(maxM, Math.max(1, m));
         switchView("roadmap");
         renderMonthGrid();
         renderMilestoneBanner();
         renderRoadmap();
+        return;
+      }
+      const profileBtn = e.target.closest("[data-switch-profile]");
+      if (profileBtn) {
+        switchProfile(profileBtn.dataset.switchProfile);
         return;
       }
       const catBtn = e.target.closest("[data-cat-filter]");
@@ -3033,6 +3409,7 @@ DASHBOARD_HTML = r"""<!DOCTYPE html>
       // Global keyboard shortcuts (disabled while typing inside inputs/selects)
       if (e.key === "Escape") {
         toggleShortcutsPopover(false);
+        closeDataModal();
         return;
       }
       if (e.ctrlKey || e.metaKey || e.altKey) return;
@@ -3053,6 +3430,10 @@ DASHBOARD_HTML = r"""<!DOCTYPE html>
         switchView("schedule");
       } else if (e.key === "3") {
         switchView("tutors");
+      } else if (e.key === "d" || e.key === "D") {
+        const modal = document.getElementById("data-modal");
+        if (modal.classList.contains("hidden")) openDataModal();
+        else closeDataModal();
       } else if (e.key === "t" || e.key === "T") {
         const cur = document.documentElement.getAttribute("data-theme");
         applyTheme(cur === "dark" ? "light" : "dark");
@@ -3343,12 +3724,55 @@ def _write_atomic_text(path: Path, content: str) -> None:
         raise
 
 
+def _discover_profiles(configs_dir: Path) -> tuple[dict[str, Path], list[dict[str, Any]]]:
+    """Discover valid roadmap JSON profiles in configs_dir (excluding tutors/config)."""
+    allowlist: dict[str, Path] = {}
+    items: list[dict[str, Any]] = []
+    if not configs_dir.exists() or not configs_dir.is_dir():
+        return allowlist, items
+
+    for candidate in sorted(configs_dir.glob("*.json")):
+        if not candidate.is_file() or candidate.name in NON_ROADMAP_CONFIGS:
+            continue
+        try:
+            plan = JsonRoadmapProvider(candidate).load_plan()
+        except Exception:
+            continue
+        allowlist[candidate.name] = candidate
+        items.append(
+            {
+                "id": candidate.name,
+                "name": plan.name,
+                "target_role": plan.target_role,
+                "duration_months": plan.duration_months,
+                "total_weeks": plan.total_weeks,
+                "total_hours": plan.total_hours,
+            }
+        )
+    return allowlist, items
+
+
 def make_handler(
     engine: PlannerEngine,
     export_path: Path,
     tutors_path: Path | None = None,
 ) -> type[BaseHTTPRequestHandler]:
     """Create an HTTP request handler bound to a PlannerEngine instance."""
+
+    state_lock = threading.RLock()
+    raw_roadmap = getattr(engine.provider, "path", None)
+    initial_roadmap_path = Path(raw_roadmap) if raw_roadmap is not None else Path("configs/aiml_6month_roadmap.json")
+    configs_dir = initial_roadmap_path.parent
+    raw_progress = getattr(engine.storage, "path", None)
+    initial_progress_path = Path(raw_progress) if raw_progress is not None else Path("data/progress.json")
+    default_profile_id = initial_roadmap_path.name
+    profile_state = {"active": default_profile_id}
+
+    def _progress_path_for(profile_id: str) -> Path:
+        if profile_id == default_profile_id:
+            return initial_progress_path
+        safe_stem = SAFE_FILENAME_RE.sub("_", Path(profile_id).stem).strip("_") or "profile"
+        return initial_progress_path.parent / f"progress_{safe_stem}.json"
 
     class DashboardHandler(BaseHTTPRequestHandler):
         def do_GET(self) -> None:
@@ -3368,12 +3792,44 @@ def make_handler(
 
                 if parsed.path == "/api/state":
                     hours = _parse_bounded_float(qs.get("hours", ["2.0"])[0], "hours", 0.5, 24.0)
-                    payload = build_state_payload(engine, daily_hours=hours)
+                    with state_lock:
+                        payload = build_state_payload(engine, daily_hours=hours)
+                        payload["active_profile"] = profile_state["active"]
                     self._send_json(HTTPStatus.OK, payload)
                     return
 
+                if parsed.path == "/api/profiles":
+                    with state_lock:
+                        _, profiles = _discover_profiles(configs_dir)
+                        active = profile_state["active"]
+                    self._send_json(HTTPStatus.OK, {"active": active, "profiles": profiles})
+                    return
+
+                if parsed.path == "/api/backup":
+                    with state_lock:
+                        progress = engine.get_progress()
+                        active = profile_state["active"]
+                    safe_stem = SAFE_FILENAME_RE.sub("_", Path(active).stem).strip("_") or "roadmap"
+                    filename = f"aiml_progress_{safe_stem}_{date.today().isoformat()}.json"
+                    backup_payload = {
+                        "version": 1,
+                        "profile": active,
+                        "exported_at": datetime.now(timezone.utc).replace(microsecond=0).isoformat(),
+                        "entries": {tid: entry.to_dict() for tid, entry in sorted(progress.items())},
+                    }
+                    raw_backup = json.dumps(backup_payload, indent=2).encode("utf-8")
+                    self._send(
+                        HTTPStatus.OK,
+                        raw_backup,
+                        "application/json; charset=utf-8",
+                        cache_control="no-store",
+                        extra_headers={"Content-Disposition": f'attachment; filename="{filename}"'},
+                    )
+                    return
+
                 if parsed.path == "/api/tutors":
-                    resolved = _resolve_tutors_path(engine, tutors_path)
+                    with state_lock:
+                        resolved = _resolve_tutors_path(engine, tutors_path)
                     payload = _load_tutors_payload(resolved)
                     self._send_json(HTTPStatus.OK, payload)
                     return
@@ -3381,11 +3837,12 @@ def make_handler(
                 if parsed.path == "/api/export":
                     fmt = qs.get("format", ["csv"])[0].strip().lower()
                     if fmt == "csv":
-                        csv_text = CsvReportExporter().export(
-                            engine.plan,
-                            engine.get_progress(),
-                            engine.get_summary(),
-                        )
+                        with state_lock:
+                            csv_text = CsvReportExporter().export(
+                                engine.plan,
+                                engine.get_progress(),
+                                engine.get_summary(),
+                            )
                         self._send(
                             HTTPStatus.OK,
                             csv_text.encode("utf-8"),
@@ -3404,11 +3861,12 @@ def make_handler(
                         start = date.fromisoformat(start_str)
                     except ValueError as exc:
                         raise ValueError("Invalid start date: expected YYYY-MM-DD.") from exc
-                    slots = engine.generate_schedule(
-                        start_date=start,
-                        daily_hours=hours,
-                        study_days_per_week=days,
-                    )
+                    with state_lock:
+                        slots = engine.generate_schedule(
+                            start_date=start,
+                            daily_hours=hours,
+                            study_days_per_week=days,
+                        )
                     payload = {
                         "start_date": start.isoformat(),
                         "end_date": slots[-1].study_date.isoformat() if slots else None,
@@ -3472,24 +3930,169 @@ def make_handler(
                         raise ValueError("Invalid status: must be one of todo, done, skipped.")
                     status = TaskStatus(status_raw)
 
-                    canonical_task = engine.plan.find_task(task_id)
-                    if canonical_task is None:
-                        raise ValueError(f"Unknown task_id: {task_id}")
+                    with state_lock:
+                        canonical_task = engine.plan.find_task(task_id)
+                        if canonical_task is None:
+                            raise ValueError(f"Unknown task_id: {task_id}")
 
-                    notes_raw = data.get("notes")
-                    if notes_raw is None:
-                        existing = engine.get_progress().get(canonical_task.id)
-                        notes = existing.notes if existing else ""
-                    elif isinstance(notes_raw, str):
-                        if len(notes_raw) > MAX_NOTES_LENGTH:
-                            raise ValueError(f"Notes must be at most {MAX_NOTES_LENGTH} characters.")
-                        notes = notes_raw
-                    else:
-                        raise ValueError("Invalid notes: must be a string.")
+                        notes_raw = data.get("notes")
+                        if notes_raw is None:
+                            existing = engine.get_progress().get(canonical_task.id)
+                            notes = existing.notes if existing else ""
+                        elif isinstance(notes_raw, str):
+                            if len(notes_raw) > MAX_NOTES_LENGTH:
+                                raise ValueError(f"Notes must be at most {MAX_NOTES_LENGTH} characters.")
+                            notes = notes_raw
+                        else:
+                            raise ValueError("Invalid notes: must be a string.")
 
-                    entry = engine.mark_task(canonical_task.id, status, notes=notes)
+                        entry = engine.mark_task(canonical_task.id, status, notes=notes)
 
                     self._send_json(HTTPStatus.OK, entry.to_dict())
+                    return
+
+                if parsed.path == "/api/profile":
+                    media_type = _content_type_media(self.headers.get("Content-Type"))
+                    if media_type != "application/json":
+                        self._drain_bounded()
+                        self.close_connection = True
+                        self._send_json(
+                            HTTPStatus.UNSUPPORTED_MEDIA_TYPE,
+                            {"error": "Content-Type must be application/json."},
+                            close_conn=True,
+                        )
+                        return
+                    raw = self._read_body()
+                    if raw is None:
+                        return
+                    data = self._parse_json_object(raw)
+                    profile_id = data.get("id")
+                    if (
+                        not isinstance(profile_id, str)
+                        or not profile_id.strip()
+                        or "/" in profile_id
+                        or "\\" in profile_id
+                        or ".." in profile_id
+                    ):
+                        raise ValueError("Invalid profile id.")
+                    profile_id = profile_id.strip()
+                    with state_lock:
+                        allowlist, _ = _discover_profiles(configs_dir)
+                        if profile_id not in allowlist:
+                            raise ValueError(f"Unknown roadmap profile: {profile_id}")
+                        target_roadmap = allowlist[profile_id]
+                        target_progress = _progress_path_for(profile_id)
+                        engine.provider = JsonRoadmapProvider(target_roadmap)
+                        engine.storage = JsonStorageBackend(target_progress)
+                        engine._plan = None  # Force reload from the newly selected provider.
+                        _ = engine.plan
+                        profile_state["active"] = profile_id
+                        payload = build_state_payload(engine)
+                        payload["active_profile"] = profile_id
+                    self._send_json(HTTPStatus.OK, payload)
+                    return
+
+                if parsed.path == "/api/restore":
+                    media_type = _content_type_media(self.headers.get("Content-Type"))
+                    if media_type != "application/json":
+                        self._drain_bounded()
+                        self.close_connection = True
+                        self._send_json(
+                            HTTPStatus.UNSUPPORTED_MEDIA_TYPE,
+                            {"error": "Content-Type must be application/json."},
+                            close_conn=True,
+                        )
+                        return
+                    raw = self._read_body()
+                    if raw is None:
+                        return
+                    data = self._parse_json_object(raw)
+                    if "version" in data:
+                        ver = data["version"]
+                        if isinstance(ver, bool) or ver != 1:
+                            raise ValueError("Unsupported backup version: expected 1.")
+                    if "entries" not in data or not isinstance(data["entries"], dict):
+                        raise ValueError("Invalid backup JSON: 'entries' must be an object.")
+                    raw_entries = data["entries"]
+
+                    with state_lock:
+                        restored: dict[str, ProgressEntry] = {}
+                        for key, item in raw_entries.items():
+                            if not isinstance(key, str) or not key.strip():
+                                raise ValueError("Invalid backup entry key.")
+                            if not isinstance(item, dict):
+                                raise ValueError(f"Invalid backup entry for '{key}': expected an object.")
+                            tid_raw = item.get("task_id", key)
+                            if not isinstance(tid_raw, str) or not tid_raw.strip():
+                                raise ValueError(f"Invalid task_id in backup entry '{key}'.")
+                            if tid_raw.strip().lower() != key.strip().lower():
+                                raise ValueError(f"Backup entry key '{key}' does not match task_id '{tid_raw}'.")
+                            canonical_task = engine.plan.find_task(tid_raw.strip())
+                            if canonical_task is None:
+                                raise ValueError(f"Unknown task_id in backup for active profile: {tid_raw}")
+                            st_raw = item.get("status")
+                            if not isinstance(st_raw, str) or st_raw not in VALID_STATUSES:
+                                raise ValueError(f"Invalid status for '{canonical_task.id}'.")
+                            status = TaskStatus(st_raw)
+                            updated_raw = item.get("updated_at")
+                            if not isinstance(updated_raw, str) or not updated_raw.strip():
+                                raise ValueError(f"Invalid updated_at for '{canonical_task.id}'.")
+                            notes_raw = item.get("notes", "")
+                            if not isinstance(notes_raw, str):
+                                raise ValueError(f"Invalid notes for '{canonical_task.id}': must be a string.")
+                            if len(notes_raw) > MAX_NOTES_LENGTH:
+                                raise ValueError(
+                                    f"Notes for '{canonical_task.id}' exceed {MAX_NOTES_LENGTH} characters."
+                                )
+                            if status == TaskStatus.TODO and not notes_raw.strip():
+                                continue
+                            restored[canonical_task.id] = ProgressEntry(
+                                task_id=canonical_task.id,
+                                status=status,
+                                updated_at=updated_raw.strip(),
+                                notes=notes_raw,
+                            )
+                        engine.storage.save_progress(restored)
+                        active = profile_state["active"]
+
+                    self._send_json(
+                        HTTPStatus.OK,
+                        {
+                            "restored_count": len(restored),
+                            "profile": active,
+                            "restored_at": datetime.now(timezone.utc).replace(microsecond=0).isoformat(),
+                        },
+                    )
+                    return
+
+                if parsed.path == "/api/reset":
+                    media_type = _content_type_media(self.headers.get("Content-Type"))
+                    if media_type != "application/json":
+                        self._drain_bounded()
+                        self.close_connection = True
+                        self._send_json(
+                            HTTPStatus.UNSUPPORTED_MEDIA_TYPE,
+                            {"error": "Content-Type must be application/json."},
+                            close_conn=True,
+                        )
+                        return
+                    raw = self._read_body()
+                    if raw is None:
+                        return
+                    data = self._parse_json_object(raw)
+                    if data.get("confirm") is not True:
+                        raise ValueError('Reset requires {"confirm": true}.')
+                    with state_lock:
+                        engine.storage.save_progress({})
+                        active = profile_state["active"]
+                    self._send_json(
+                        HTTPStatus.OK,
+                        {
+                            "reset": True,
+                            "profile": active,
+                            "reset_at": datetime.now(timezone.utc).replace(microsecond=0).isoformat(),
+                        },
+                    )
                     return
 
                 if parsed.path == "/api/export":
@@ -3517,17 +4120,18 @@ def make_handler(
                     if export_format not in ("markdown", "csv"):
                         raise ValueError("Invalid format: must be 'markdown' or 'csv'.")
 
-                    if export_format == "csv":
-                        target_path = export_path.with_suffix(".csv")
-                        rendered_csv = CsvReportExporter().export(
-                            engine.plan,
-                            engine.get_progress(),
-                            engine.get_summary(),
-                        )
-                        _write_atomic_text(target_path, rendered_csv)
-                    else:
-                        target_path = export_path
-                        engine.export_report(target_path)
+                    with state_lock:
+                        if export_format == "csv":
+                            target_path = export_path.with_suffix(".csv")
+                            rendered_csv = CsvReportExporter().export(
+                                engine.plan,
+                                engine.get_progress(),
+                                engine.get_summary(),
+                            )
+                            _write_atomic_text(target_path, rendered_csv)
+                        else:
+                            target_path = export_path
+                            engine.export_report(target_path)
 
                     exported_at = datetime.now(timezone.utc).replace(microsecond=0).isoformat()
                     size = target_path.stat().st_size if target_path.exists() else 0

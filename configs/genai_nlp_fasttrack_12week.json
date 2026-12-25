@@ -1,0 +1,581 @@
+{
+  "name": "12-Week GenAI & Applied NLP Fast-Track",
+  "version": "1.0.0",
+  "description": "An intensive 12-week (12 hrs/week, 144 hrs total) specialized track for Python-comfortable learners targeting Applied GenAI & NLP Engineer roles: Transformers, Hugging Face, structured LLM outputs, hybrid RAG + Ragas evals, OWASP guardrails, FastAPI, Docker, live HF Spaces deployment, MLflow, CI/CD, and system design interviews.",
+  "target_role": "Applied GenAI / NLP Engineer",
+  "duration_months": 3,
+  "months": [
+    {
+      "month": 1,
+      "title": "Python APIs, Embeddings & Transformers",
+      "focus": "Production Python tooling, classic NLP baselines, dense embeddings, scaled dot-product attention, and Hugging Face fine-tuning.",
+      "milestone_project": "Fine-Tuned DistilBERT Classifier vs TF-IDF Baseline & Semantic Search App",
+      "weeks": [
+        {
+          "week": 1,
+          "title": "Production Python, Typing, Pydantic & Async APIs",
+          "goal": "Solidify typed, tested, linted Python foundations tailored for modern LLM and NLP services.",
+          "tasks": [
+            {
+              "id": "G01-T1",
+              "title": "Set up Python 3.12+ environment, venv, Git branching, and Ruff linting",
+              "hours": 3.0,
+              "category": "practice",
+              "deliverable": "Done when: a clean `.venv` repo runs `ruff check` and `pytest` with zero errors, excludes secrets/`.venv/` in `.gitignore`, and merges your first feature branch PR on GitHub.",
+              "resources": [
+                "Python venv Documentation (https://docs.python.org/3/library/venv.html)",
+                "Ruff Documentation (https://docs.astral.sh/ruff/)",
+                "Video: Corey Schafer — Python, Git & venv (https://www.youtube.com/@coreyms)"
+              ],
+              "tags": ["setup", "git", "ruff"]
+            },
+            {
+              "id": "G01-T2",
+              "title": "Type hints, dataclasses, Pydantic v2 models, and JSON validation",
+              "hours": 4.5,
+              "category": "practice",
+              "deliverable": "Done when: a reusable `schemas.py` module defines strict Pydantic v2 request/response models (field bounds, enums, nested lists), rejects malformed payloads, and prints JSON Schema output.",
+              "resources": [
+                "Pydantic Documentation (https://docs.pydantic.dev/latest/)",
+                "Python typing Docs (https://docs.python.org/3/library/typing.html)",
+                "Video: Pixegami — Python Engineering (https://www.youtube.com/@pixegami)"
+              ],
+              "tags": ["python", "pydantic", "typing"]
+            },
+            {
+              "id": "G01-T3",
+              "title": "Unit testing LLM/API clients with pytest fixtures and mocks",
+              "hours": 4.5,
+              "category": "practice",
+              "deliverable": "Done when: 8+ `pytest` tests cover happy paths, timeouts, rate-limit retries, and invalid JSON responses using mocked HTTP calls—zero real API spend during CI.",
+              "resources": [
+                "pytest Getting Started (https://docs.pytest.org/en/stable/getting-started.html)",
+                "Video: Corey Schafer — Python Unit Testing (https://www.youtube.com/@coreyms)"
+              ],
+              "tags": ["testing", "pytest", "mocking"]
+            }
+          ]
+        },
+        {
+          "week": 2,
+          "title": "Classical NLP Baselines & Dense Embeddings",
+          "goal": "Always anchor Transformer/LLM work against fast, cheap classical baselines and semantic embeddings.",
+          "tasks": [
+            {
+              "id": "G02-T1",
+              "title": "Text normalization, subword tokenization, n-grams, and TF-IDF baseline",
+              "hours": 4.0,
+              "category": "practice",
+              "deliverable": "Done when: a leak-free `TfidfVectorizer` + `LogisticRegression` pipeline logs macro-F1, PR-AUC, and top weighted tokens per class on a public text dataset.",
+              "resources": [
+                "scikit-learn Text Feature Extraction (https://scikit-learn.org/stable/modules/feature_extraction.html)",
+                "Video: CampusX — NLP Playlist (https://www.youtube.com/@campusx-official)"
+              ],
+              "tags": ["nlp", "tfidf", "baseline"]
+            },
+            {
+              "id": "G02-T2",
+              "title": "Dense sentence embeddings, cosine similarity, and top-k semantic search",
+              "hours": 4.5,
+              "category": "concept",
+              "deliverable": "Done when: a script encodes 150+ passages with `sentence-transformers`, runs cosine search for 8 natural-language queries, and compares Hit@3 against TF-IDF keyword search.",
+              "resources": [
+                "Sentence-Transformers Docs (https://www.sbert.net/)",
+                "NumPy Linear Algebra Reference (https://numpy.org/doc/stable/reference/routines.linalg.html)",
+                "Video: AssemblyAI — Embeddings & NLP (https://www.youtube.com/@AssemblyAI)"
+              ],
+              "tags": ["embeddings", "semantic-search"]
+            },
+            {
+              "id": "G02-T3",
+              "title": "Clustering & dimensionality reduction for embedding diagnostics",
+              "hours": 3.5,
+              "category": "practice",
+              "deliverable": "Done when: you project document embeddings to 2D, inspect K-Means cluster themes with silhouette score, and spot 3 mislabeled or noisy outlier docs.",
+              "resources": [
+                "scikit-learn Clustering Guide (https://scikit-learn.org/stable/modules/clustering.html)",
+                "Video: StatQuest — PCA & K-Means (https://www.youtube.com/@statquest)"
+              ],
+              "tags": ["embeddings", "eda", "clustering"]
+            }
+          ]
+        },
+        {
+          "week": 3,
+          "title": "PyTorch, Attention & Transformer Architecture",
+          "goal": "Understand scaled dot-product attention and the Hugging Face ecosystem from first principles.",
+          "tasks": [
+            {
+              "id": "G03-T1",
+              "title": "PyTorch tensors, autograd, Dataset/DataLoader, and inference mode",
+              "hours": 4.0,
+              "category": "concept",
+              "deliverable": "Done when: a minimal text `Dataset` + `DataLoader` batches padded token IDs cleanly, runs a forward/backward pass, and verifies shapes and deterministic seeding.",
+              "resources": [
+                "PyTorch Learn the Basics (https://docs.pytorch.org/tutorials/beginner/basics/intro.html)",
+                "Video: freeCodeCamp — PyTorch for Deep Learning (https://www.youtube.com/@freecodecamp)"
+              ],
+              "tags": ["pytorch", "deep-learning"]
+            },
+            {
+              "id": "G03-T2",
+              "title": "Self-attention, multi-head attention, positional encoding, encoder vs decoder",
+              "hours": 4.5,
+              "category": "concept",
+              "deliverable": "Done when: you write single-head scaled dot-product attention in ~20 lines of PyTorch, assert softmax weights sum to 1.0, and draw an encoder vs decoder comparison diagram.",
+              "resources": [
+                "The Illustrated Transformer (https://jalammar.github.io/illustrated-transformer/)",
+                "Video: 3Blue1Brown — Attention & Transformers (https://www.youtube.com/@3blue1brown)"
+              ],
+              "tags": ["transformers", "attention"]
+            },
+            {
+              "id": "G03-T3",
+              "title": "Hugging Face ecosystem: AutoTokenizer, Datasets, Pipelines & Trainer API",
+              "hours": 3.5,
+              "category": "practice",
+              "deliverable": "Done when: a script/notebook tokenizes a HF dataset with dynamic padding and benchmarks zero-shot classification vs embedding similarity on 50 held-out examples.",
+              "resources": [
+                "Hugging Face LLM Course (https://huggingface.co/learn/llm-course)",
+                "Hugging Face Transformers Training Docs (https://huggingface.co/docs/transformers/en/training)",
+                "Video: Krish Naik — Hugging Face & Transformers (https://www.youtube.com/@krishnaik06)"
+              ],
+              "tags": ["huggingface", "nlp"]
+            }
+          ]
+        },
+        {
+          "week": 4,
+          "title": "Month 1 Milestone: Fine-Tuned NLP App & LoRA Tradeoffs",
+          "goal": "Ship a benchmarked Transformer classifier proving you measure accuracy, error slices, and latency—not just hype.",
+          "tasks": [
+            {
+              "id": "G04-T1",
+              "title": "Fine-tune DistilBERT (or small encoder) on a text classification benchmark",
+              "hours": 6.0,
+              "category": "project",
+              "deliverable": "Done when: a reproducible Colab/script fine-tunes DistilBERT and prints a table comparing TF-IDF vs DistilBERT (macro-F1, precision/recall, p50/p95 CPU latency, model size).",
+              "resources": [
+                "Hugging Face LLM Course (https://huggingface.co/learn/llm-course)",
+                "Google Colab Free GPU (https://colab.research.google.com/)",
+                "Video: Andrej Karpathy — Transformers from Scratch (https://www.youtube.com/@AndrejKarpathy)"
+              ],
+              "tags": ["project", "transformers", "portfolio"]
+            },
+            {
+              "id": "G04-T2",
+              "title": "PEFT / LoRA vs prompting vs RAG vs full fine-tuning decision matrix",
+              "hours": 3.0,
+              "category": "concept",
+              "deliverable": "Done when: a 1-page Markdown decision matrix compares data volume, GPU cost, latency, update frequency, and hallucination risk across all 4 approaches.",
+              "resources": [
+                "Hugging Face PEFT / LoRA Docs (https://huggingface.co/docs/peft/en/index)",
+                "Video: AssemblyAI — Fine-Tuning & LoRA (https://www.youtube.com/@AssemblyAI)"
+              ],
+              "tags": ["lora", "peft", "fine-tuning"]
+            },
+            {
+              "id": "G04-T3",
+              "title": "Package inference CLI, model card, error gallery & 2-min walkthrough",
+              "hours": 3.0,
+              "category": "review",
+              "deliverable": "Done when: repo supports `python predict.py --text \"...\"`, shows confusion matrix + 10 misclassifications, includes a HF Model Card README, and links a 2-minute explanation recording.",
+              "resources": [
+                "Hugging Face Model Cards Guide (https://huggingface.co/docs/hub/en/model-cards)",
+                "Make a README Guide (https://www.makeareadme.com/)",
+                "Video: DataTalksClub — Packaging ML Models (https://www.youtube.com/@DataTalksClub)"
+              ],
+              "tags": ["portfolio", "model-card", "review"]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "month": 2,
+      "title": "Structured LLMs, Hybrid RAG & Evals",
+      "focus": "Prompt versioning, Pydantic structured outputs, safe tool calling, hybrid BM25+dense RAG, Ragas evaluation suites, and OWASP LLM guardrails.",
+      "milestone_project": "Evaluated Citation-Grounded Hybrid RAG API with Automated Golden Dataset & Guardrails",
+      "weeks": [
+        {
+          "week": 5,
+          "title": "Prompt Engineering, Structured Outputs & Local/Free LLMs",
+          "goal": "Replace fragile string-parsing prompts with versioned, schema-validated, zero-budget runnable LLM pipelines.",
+          "tasks": [
+            {
+              "id": "G05-T1",
+              "title": "Prompt design as software: system prompts, few-shot, CoT & versioned eval table",
+              "hours": 3.5,
+              "category": "concept",
+              "deliverable": "Done when: a prompt module compares 3 versioned prompts across 12 fixed test inputs (including ambiguous cases) and logs pass-rate and token count in Markdown.",
+              "resources": [
+                "Prompt Engineering Guide (https://www.promptingguide.ai/)",
+                "DeepLearning.AI Short Courses (https://www.deeplearning.ai/courses/)",
+                "Video: Andrej Karpathy — Intro to LLMs (https://www.youtube.com/@AndrejKarpathy)"
+              ],
+              "tags": ["llm", "prompting"]
+            },
+            {
+              "id": "G05-T2",
+              "title": "Structured JSON outputs with Pydantic, retries & fallbacks (Ollama / Gemini free tier)",
+              "hours": 4.5,
+              "category": "practice",
+              "deliverable": "Done when: an extractor converts 10 messy unstructured texts into strict Pydantic schemas using local Ollama or a free-tier API, with retry on validation failure and deterministic fallback tests.",
+              "resources": [
+                "OpenAI Structured Outputs Guide (https://platform.openai.com/docs/guides/structured-outputs)",
+                "Ollama Local LLMs (https://ollama.com/)",
+                "Video: Pixegami — Structured LLM Engineering (https://www.youtube.com/@pixegami)"
+              ],
+              "tags": ["llm", "pydantic", "ollama"]
+            },
+            {
+              "id": "G05-T3",
+              "title": "Tool/function calling and bounded agent loops with allowlists & max steps",
+              "hours": 4.0,
+              "category": "practice",
+              "deliverable": "Done when: a 2-tool assistant (calculator + local doc lookup) validates tool args via Pydantic, enforces a max-iteration cap and allowlist, and prints structured tool call traces.",
+              "resources": [
+                "Building Effective Agents (https://www.anthropic.com/engineering/building-effective-agents)",
+                "Gemini Function Calling Docs (https://ai.google.dev/gemini-api/docs/function-calling)",
+                "Video: CampusX — Agentic AI & Tool Calling (https://www.youtube.com/@campusx-official)"
+              ],
+              "tags": ["agents", "tools", "llm"]
+            }
+          ]
+        },
+        {
+          "week": 6,
+          "title": "Hybrid RAG: Ingestion, Vector DBs & Reranking",
+          "goal": "Build accurate retrieval pipelines using structure-aware chunking, hybrid BM25 + dense search, and grounded citations.",
+          "tasks": [
+            {
+              "id": "G06-T1",
+              "title": "Document ingestion, structure-aware chunking, overlap tuning & metadata",
+              "hours": 4.0,
+              "category": "practice",
+              "deliverable": "Done when: an ingestion pipeline chunks PDF/Markdown docs carrying `doc_id`, `source`, `section`, and `page` metadata, comparing `300` vs `600`-token chunks on retrieval checks.",
+              "resources": [
+                "LlamaIndex RAG Concepts (https://docs.llamaindex.ai/en/stable/)",
+                "Hugging Face Open-Source AI Cookbook (https://huggingface.co/learn/cookbook/index)",
+                "Video: Pixegami — RAG From Scratch (https://www.youtube.com/@pixegami)"
+              ],
+              "tags": ["rag", "chunking", "ingestion"]
+            },
+            {
+              "id": "G06-T2",
+              "title": "Vector stores (FAISS/Chroma) & hybrid retrieval (BM25 + dense + RRF fusion)",
+              "hours": 4.5,
+              "category": "practice",
+              "deliverable": "Done when: a local index executes BM25, dense, and Reciprocal Rank Fusion (RRF) search and prints a Hit@5 comparison table across 12 realistic queries.",
+              "resources": [
+                "FAISS Wiki (https://github.com/facebookresearch/faiss/wiki)",
+                "Chroma Documentation (https://docs.trychroma.com/)",
+                "Video: Krish Naik — Vector DBs & Hybrid RAG (https://www.youtube.com/@krishnaik06)"
+              ],
+              "tags": ["rag", "vector-db", "hybrid-search"]
+            },
+            {
+              "id": "G06-T3",
+              "title": "Cross-encoder reranking, exact citations & abstention fallback",
+              "hours": 3.5,
+              "category": "practice",
+              "deliverable": "Done when: answers cite verified `[doc:chunk]` IDs present in retrieved context, rerank top-10 to top-3, and cleanly abstain on 5 out-of-scope questions.",
+              "resources": [
+                "Sentence-Transformers Cross-Encoders (https://www.sbert.net/)",
+                "Video: AssemblyAI — Grounded RAG & Reranking (https://www.youtube.com/@AssemblyAI)"
+              ],
+              "tags": ["rag", "reranking", "citations"]
+            }
+          ]
+        },
+        {
+          "week": 7,
+          "title": "Automated LLM Evals & OWASP Security Guardrails",
+          "goal": "Quantify quality regressions automatically and harden RAG apps against prompt injection, PII leaks, and runaway costs.",
+          "tasks": [
+            {
+              "id": "G07-T1",
+              "title": "Golden eval dataset & automated metrics (Recall@5, MRR, faithfulness, relevance)",
+              "hours": 4.5,
+              "category": "practice",
+              "deliverable": "Done when: a versioned 25-pair golden JSON eval set (including 5 unanswerable items) runs in one command and writes Recall@5, MRR, abstention accuracy, and faithfulness scores to JSON.",
+              "resources": [
+                "Ragas Documentation (https://docs.ragas.io/en/stable/)",
+                "OpenAI Evals Guide (https://platform.openai.com/docs/guides/evals)",
+                "Video: DataTalksClub — LLM Zoomcamp & Evals (https://www.youtube.com/@DataTalksClub)"
+              ],
+              "tags": ["evals", "rag", "ragas"]
+            },
+            {
+              "id": "G07-T2",
+              "title": "Guardrails & observability: OWASP LLM Top 10, PII scrubbing, token/cost logging",
+              "hours": 4.0,
+              "category": "concept",
+              "deliverable": "Done when: middleware enforces max input length, masks email/phone PII patterns, blocks 3 prompt-injection test strings, and logs latency (ms), tokens, and estimated USD cost.",
+              "resources": [
+                "OWASP Top 10 for LLM Apps (https://owasp.org/www-project-top-10-for-large-language-model-applications/)",
+                "Video: AssemblyAI — LLM Safety & Guardrails (https://www.youtube.com/@AssemblyAI)"
+              ],
+              "tags": ["security", "guardrails", "observability"]
+            },
+            {
+              "id": "G07-T3",
+              "title": "Retrieval & eval regression review + ablation report",
+              "hours": 3.5,
+              "category": "review",
+              "deliverable": "Done when: a concise Markdown ablation table compares Dense-only vs Hybrid (RRF) vs Hybrid+Rerank on identical golden questions, listing the top 3 remaining failure modes.",
+              "resources": [
+                "Hugging Face Open-Source AI Cookbook (https://huggingface.co/learn/cookbook/index)",
+                "Video: Krish Naik — RAG Evaluation (https://www.youtube.com/@krishnaik06)"
+              ],
+              "tags": ["evals", "ablation", "review"]
+            }
+          ]
+        },
+        {
+          "week": 8,
+          "title": "Month 2 Milestone: Evaluated Citation-Grounded RAG Core",
+          "goal": "Consolidate ingestion, hybrid retrieval, citations, guardrails, and automated evals into a clean tested Python package.",
+          "tasks": [
+            {
+              "id": "G08-T1",
+              "title": "Build clean RAG engine package (ingest, retrieve, rerank, generate, cite)",
+              "hours": 6.5,
+              "category": "project",
+              "deliverable": "Done when: modular `src/` package runs offline with local Ollama or mock provider, passes 10+ unit/integration tests, and outputs grounded JSON answers with verified source spans.",
+              "resources": [
+                "Anthropic Engineering Blog (https://www.anthropic.com/engineering)",
+                "Video: Pixegami — RAG Project Walkthrough (https://www.youtube.com/@pixegami)"
+              ],
+              "tags": ["project", "rag", "portfolio"]
+            },
+            {
+              "id": "G08-T2",
+              "title": "Attach automated eval suite report & Mermaid architecture diagram",
+              "hours": 3.0,
+              "category": "project",
+              "deliverable": "Done when: repo README features a rendered Mermaid pipeline diagram, reproducible eval table (Recall@5, MRR, abstention rate), latency stats, and exact quickstart commands.",
+              "resources": [
+                "Mermaid Documentation (https://mermaid.js.org/intro/)",
+                "Make a README Guide (https://www.makeareadme.com/)",
+                "Video: DataTalksClub — End-to-End LLM Apps (https://www.youtube.com/@DataTalksClub)"
+              ],
+              "tags": ["documentation", "portfolio", "mermaid"]
+            },
+            {
+              "id": "G08-T3",
+              "title": "LLM, RAG & Agentic AI interview drill",
+              "hours": 2.5,
+              "category": "interview",
+              "deliverable": "Done when: you record crisp 2-minute spoken answers covering chunking tradeoffs, hybrid BM25+dense+RRF, hallucination mitigation, Ragas metrics, prompt injection defense, and tool-loop safety.",
+              "resources": [
+                "Prompt Engineering Guide (https://www.promptingguide.ai/)",
+                "Video: DataTalksClub — RAG & LLM Interviews (https://www.youtube.com/@DataTalksClub)"
+              ],
+              "tags": ["interview", "rag", "llm"]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "month": 3,
+      "title": "Production Serving, MLOps & Job Readiness",
+      "focus": "FastAPI, Docker Compose, live public Hugging Face Spaces deploy, GitHub Actions CI, MLflow, drift monitoring, GenAI system design, and interviews.",
+      "milestone_project": "Live Deployed GenAI Portfolio + CI-Gated RAG API + Active Interview Pipeline",
+      "weeks": [
+        {
+          "week": 9,
+          "title": "FastAPI Serving, Docker & Live Public Demo",
+          "goal": "Turn your local RAG package into a containerized web service anyone—including recruiters—can click and test live.",
+          "tasks": [
+            {
+              "id": "G09-T1",
+              "title": "Build FastAPI service with /health, /ready, /ask & strict Pydantic OpenAPI schemas",
+              "hours": 4.5,
+              "category": "practice",
+              "deliverable": "Done when: FastAPI serves `/health`, `/ready`, and `/ask` with timeout handling, structured error JSON (`4xx`/`5xx`), streaming or full responses, and 6 passing `TestClient` tests.",
+              "resources": [
+                "FastAPI Official Tutorial (https://fastapi.tiangolo.com/tutorial/)",
+                "Video: Pixegami — FastAPI Deployment Tutorials (https://www.youtube.com/@pixegami)"
+              ],
+              "tags": ["fastapi", "api", "serving"]
+            },
+            {
+              "id": "G09-T2",
+              "title": "Containerize with multi-stage Dockerfile, non-root user & Docker Compose",
+              "hours": 4.0,
+              "category": "practice",
+              "deliverable": "Done when: `docker compose up --build` boots cleanly with a healthcheck, `.env.example` (zero hardcoded secrets), and responds correctly to a verified `curl /ask` request.",
+              "resources": [
+                "Docker Get Started Guide (https://docs.docker.com/get-started/)",
+                "Docker Compose Docs (https://docs.docker.com/compose/)",
+                "Video: TechWorld with Nana — Docker Full Course (https://www.youtube.com/@TechWorldwithNana)"
+              ],
+              "tags": ["docker", "deployment"]
+            },
+            {
+              "id": "G09-T3",
+              "title": "Deploy a live public demo on Hugging Face Spaces (free tier)",
+              "hours": 3.5,
+              "category": "project",
+              "deliverable": "Done when: a public Hugging Face Spaces URL loads cleanly in an incognito browser, accepts sample queries, shows source citations, and is linked at the top of your GitHub README.",
+              "resources": [
+                "Hugging Face Spaces Free Hosting (https://huggingface.co/spaces)",
+                "Video: Krish Naik — Deploying GenAI Apps (https://www.youtube.com/@krishnaik06)"
+              ],
+              "tags": ["deployment", "portfolio", "spaces"]
+            }
+          ]
+        },
+        {
+          "week": 10,
+          "title": "MLOps: MLflow, GitHub Actions CI & Monitoring",
+          "goal": "Show hiring managers you treat AI apps like real software systems—versioned, tested, and monitored.",
+          "tasks": [
+            {
+              "id": "G10-T1",
+              "title": "Track prompt, chunking & eval runs with MLflow locally",
+              "hours": 4.0,
+              "category": "practice",
+              "deliverable": "Done when: 5+ RAG/NLP experiment runs log params (chunk size, model, top-k), eval metrics (Recall@5, MRR, latency), and artifacts inside local MLflow UI with a README screenshot.",
+              "resources": [
+                "MLflow Documentation (https://mlflow.org/docs/latest/index.html)",
+                "Video: Krish Naik — MLflow & MLOps (https://www.youtube.com/@krishnaik06)"
+              ],
+              "tags": ["mlops", "mlflow"]
+            },
+            {
+              "id": "G10-T2",
+              "title": "CI/CD with GitHub Actions (ruff lint + pytest + Docker build validation)",
+              "hours": 4.0,
+              "category": "practice",
+              "deliverable": "Done when: `.github/workflows/ci.yml` passes automatically on push/PR across Python checks, `ruff`, `pytest`, and Docker build, with a green CI badge on README.",
+              "resources": [
+                "GitHub Actions Quickstart (https://docs.github.com/en/actions/get-started/quickstart)",
+                "Video: TechWorld with Nana — GitHub Actions CI/CD (https://www.youtube.com/@TechWorldwithNana)"
+              ],
+              "tags": ["ci-cd", "github-actions", "mlops"]
+            },
+            {
+              "id": "G10-T3",
+              "title": "Production monitoring: drift, hallucination spikes, latency SLAs & rollback plan",
+              "hours": 4.0,
+              "category": "concept",
+              "deliverable": "Done when: a sample Evidently drift report is generated AND your flagship README includes concrete alert thresholds (p95 latency, fallback rate, eval drop) plus rollback steps.",
+              "resources": [
+                "Evidently AI Documentation (https://docs.evidentlyai.com/)",
+                "Video: DataTalksClub — MLOps Zoomcamp (https://www.youtube.com/@DataTalksClub)"
+              ],
+              "tags": ["monitoring", "drift", "mlops"]
+            }
+          ]
+        },
+        {
+          "week": 11,
+          "title": "GenAI System Design, DSA & SQL Screening",
+          "goal": "Clear coding screens and open-ended LLM/ML system design interviews with structured tradeoffs.",
+          "tasks": [
+            {
+              "id": "G11-T1",
+              "title": "GenAI & ML System Design (enterprise RAG, moderation, recommendation, latency/cost)",
+              "hours": 4.5,
+              "category": "interview",
+              "deliverable": "Done when: you draft 2 one-page designs (Enterprise Support RAG Assistant + Real-Time Toxicity Classifier) specifying offline/online metrics, caching, cost ceilings, and failure fallbacks.",
+              "resources": [
+                "ML Systems Design Guide (https://github.com/chiphuyen/machine-learning-systems-design)",
+                "Designing ML Systems Notes (https://github.com/chiphuyen/dmls-book)",
+                "Video: Krish Naik — ML System Design (https://www.youtube.com/@krishnaik06)"
+              ],
+              "tags": ["system-design", "interview"]
+            },
+            {
+              "id": "G11-T2",
+              "title": "Python DSA sprint: arrays, hash maps, strings, sliding window, BFS/DFS basics",
+              "hours": 4.5,
+              "category": "interview",
+              "deliverable": "Done when: 10 Easy/Medium coding problems are solved cleanly without peeking, with time/space complexity stated aloud and retry notes logged.",
+              "resources": [
+                "NeetCode Practice Roadmap (https://neetcode.io/practice)",
+                "LeetCode Problemset (https://leetcode.com/problemset/)",
+                "Video: NeetCode — DSA Patterns in Python (https://www.youtube.com/@NeetCode)"
+              ],
+              "tags": ["dsa", "python", "interview"]
+            },
+            {
+              "id": "G11-T3",
+              "title": "Timed SQL window-function & Python data-munging screen",
+              "hours": 3.0,
+              "category": "interview",
+              "deliverable": "Done when: a 60-minute closed-book timed mock finishes 2 Python problems + 2 SQL `JOIN`/window queries (`ROW_NUMBER`, `LAG`) with reviewed optimal solutions.",
+              "resources": [
+                "StrataScratch SQL & Python (https://www.stratascratch.com/)",
+                "SQLBolt Interactive SQL (https://sqlbolt.com/)",
+                "Video: freeCodeCamp — SQL Full Course (https://www.youtube.com/@freecodecamp)"
+              ],
+              "tags": ["sql", "mock-interview"]
+            }
+          ]
+        },
+        {
+          "week": 12,
+          "title": "Portfolio Polish, Mock Interviews & Applications",
+          "goal": "Package your live GenAI portfolio, ATS resume, and demo recordings into an active interview pipeline.",
+          "tasks": [
+            {
+              "id": "G12-T1",
+              "title": "ATS 1-page GenAI resume + GitHub profile README + 2-min demo links",
+              "hours": 4.0,
+              "category": "interview",
+              "deliverable": "Done when: 1-page PDF resume features Action + Tech + Metric bullets (F1, Recall@5, latency, live demo URL), GitHub pins both flagship repos with CI badges, and matches 5 target JDs.",
+              "resources": [
+                "Tech Interview Handbook: Resume Guide (https://www.techinterviewhandbook.org/resume/)",
+                "GitHub Profile README Docs (https://docs.github.com/en/account-and-profile)",
+                "Video: NeetCode — Tech Resume & Career Tips (https://www.youtube.com/@NeetCode)"
+              ],
+              "tags": ["resume", "portfolio", "ats"]
+            },
+            {
+              "id": "G12-T2",
+              "title": "Targeted applications (15 roles) + 10 personalized engineer outreach messages",
+              "hours": 3.0,
+              "category": "interview",
+              "deliverable": "Done when: 15 tailored applications are tracked in a sheet AND 10 under-100-word referral messages link directly to your live Hugging Face Spaces demo.",
+              "resources": [
+                "LinkedIn Jobs (https://www.linkedin.com/jobs/)",
+                "Wellfound Startup Jobs (https://wellfound.com/)",
+                "Video: Krish Naik — AI/ML Job Search Strategy (https://www.youtube.com/@krishnaik06)"
+              ],
+              "tags": ["applications", "networking", "job-search"]
+            },
+            {
+              "id": "G12-T3",
+              "title": "2 full mock interviews (1 GenAI/RAG deep-dive + 1 Python/SQL coding)",
+              "hours": 3.5,
+              "category": "interview",
+              "deliverable": "Done when: both mocks are scored against a clear rubric (correctness, tradeoff clarity, edge cases, communication) and converted into a 14-day weak-spot plan.",
+              "resources": [
+                "Pramp Mock Interviews (https://www.pramp.com/)",
+                "Tech Interview Handbook: Behavioral Guide (https://www.techinterviewhandbook.org/behavioral-interview/)",
+                "Video: NeetCode — Mock Coding Interviews (https://www.youtube.com/@NeetCode)"
+              ],
+              "tags": ["mock-interview", "behavioral"]
+            },
+            {
+              "id": "G12-T4",
+              "title": "Final 12-week retrospective & post-fast-track specialization plan",
+              "hours": 1.5,
+              "category": "review",
+              "deliverable": "Done when: you export your completed Markdown/CSV report, back up your progress JSON, and pick one deeper track (post-training/fine-tuning, agent evals, or GPU/MLOps infra).",
+              "resources": [
+                "AI Engineer Roadmap (https://roadmap.sh/ai-engineer)",
+                "Video: Andrej Karpathy — Continuing AI Mastery (https://www.youtube.com/@AndrejKarpathy)"
+              ],
+              "tags": ["review", "milestone"]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

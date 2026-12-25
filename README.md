@@ -16,6 +16,7 @@ framework/
 ├── pyproject.toml                     # Standard Python package metadata (3.10+)
 ├── configs/
 │   ├── aiml_6month_roadmap.json       # Complete 6-month (24-week) AI/ML curriculum
+│   ├── genai_nlp_fasttrack_12week.json # 12-week GenAI & Applied NLP fast-track profile
 │   ├── tutors.json                    # Curated free video tutors & official docs hub
 │   └── example_config.json            # Sample config overriding defaults
 ├── data/
@@ -84,8 +85,11 @@ python planner.py export --format markdown --out ROADMAP.md
 python planner.py export --format csv --out ROADMAP.csv
 
 # Launch the interactive local web dashboard (opens in your browser)
-# Includes Roadmap, 6-Month Schedule, Tutors & Docs Hub, and CSV/Markdown Export buttons
+# Includes Roadmap, 6-Month Schedule, Tutors & Docs Hub, CSV/MD export, and Data & Profiles modal
 python planner.py web
+
+# Swap to the 12-Week GenAI & Applied NLP Fast-Track profile via CLI (zero code changes!)
+python planner.py --roadmap configs/genai_nlp_fasttrack_12week.json --progress data/progress_genai.json status
 ```
 
 Optional editable install (enables the `aiml-planner` command directly):
@@ -104,6 +108,21 @@ aiml-planner status
 - **Web Dashboard:** Open the **Tutors & Docs** tab to filter by type (`Video Tutors`, `Websites & Docs`, `Interactive Practice`), month (`M1`–`M6`), or keyword, and click straight into channels or official sites.
 - **Task-Level Pairing:** Each roadmap task pairs authoritative docs/websites with direct video tutorials right inside the task card and exported `ROADMAP.md`.
 - **Programmatic Access:** Use `load_tutors()` from `aiml_planner.config` or query `GET /api/tutors` on the dashboard server.
+
+---
+
+## Roadmap Profiles & In-Browser Data Management
+
+The framework ships two ready-to-use roadmap profiles demonstrating zero-code config swapping:
+
+1. **6-Month AI/ML Job Preparation Roadmap** (`configs/aiml_6month_roadmap.json` — 24 weeks, 76 tasks, 288h)
+2. **12-Week GenAI & Applied NLP Fast-Track** (`configs/genai_nlp_fasttrack_12week.json` — 12 weeks, 37 tasks, 144h, `GXX-TY` IDs)
+
+Click the **Profiles & Data** (`⚙`, shortcut `d`) button in the dashboard header to:
+- **Switch Profiles** live (`GET /api/profiles`, `POST /api/profile`) — each profile stores progress in its own isolated JSON file so check-offs never collide.
+- **Backup Progress JSON** (`GET /api/backup`) as a dated download (`aiml_progress_<profile>_YYYY-MM-DD.json`).
+- **Restore Progress JSON** (`POST /api/restore`) with strict validation against the active profile's task IDs.
+- **Reset Progress** (`POST /api/reset` with inline confirmation) clearing only the active profile's saved state.
 
 ---
 

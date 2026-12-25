@@ -11,6 +11,7 @@ import sys
 import tempfile
 import threading
 import unittest
+import urllib.error
 import urllib.request
 from contextlib import redirect_stderr, redirect_stdout
 from datetime import date, datetime, timedelta, timezone
@@ -698,6 +699,174 @@ class TestCliAndWeb(unittest.TestCase):
             tutors_resp = json.loads(urllib.request.urlopen(f"{base_url}/api/tutors").read().decode("utf-8"))
             self.assertIn("items", tutors_resp)
             self.assertGreaterEqual(len(tutors_resp["items"]), 16)
+        finally:
+            server.shutdown()
+            server.server_close()
+
+    def test_genai_fasttrack_roadmap_invariants(self) -> None:
+        main_plan = JsonRoadmapProvider(self.roadmap_path).load_plan()
+        main_ids = {t.id.lower() for t in main_plan.all_tasks()}
+
+        fasttrack_path = ROOT / "configs" / "genai_nlp_fasttrack_12week.json"
+        plan = JsonRoadmapProvider(fasttrack_path).load_plan()
+        self.assertEqual(plan.name, "12-Week GenAI & Applied NLP Fast-Track")
+        self.assertEqual(plan.duration_months, 3)
+        self.assertEqual(len(plan.months), 3)
+        self.assertEqual(plan.total_weeks, 12)
+        self.assertAlmostEqual(plan.total_hours, 144.0, places=1)
+
+        seen_ids: set[str] = set()
+        for month in plan.months:
+            for week in month.weeks:
+                w_hours = sum(t.hours for t in week.tasks)
+                self.assertAlmostEqual(w_hours, 12.0, places=1, msg=f"Week {week.week} hours != 12.0")
+                for task in week.tasks:
+                    self.assertRegex(task.id, r"^G\d{2}-T\d+$")
+                    self.assertNotIn(task.id.lower(), seen_ids)
+                    self.assertNotIn(task.id.lower(), main_ids)
+                    seen_ids.add(task.id.lower())
+                    has_video = False
+                    for resource in task.resources:
+                        urls = _URL_IN_TEXT_RE.findall(resource)
+                        for u in urls:
+                            parsed = urlparse(u)
+                            self.assertEqual(parsed.scheme, "https")
+                            self.assertTrue(parsed.netloc and "." in parsed.netloc)
+                        if resource.startswith("Video:") and urls:
+                            has_video = True
+                    self.assertTrue(has_video, f"Task {task.id} missing Video: link")
+
+    def test_web_profiles_backup_restore_reset(self) -> None:
+        engine = build_default_registry().create_engine(
+            PlanConfig(roadmap_path=str(self.roadmap_path), progress_path=str(self.progress_path))
+        )
+        export_path = self.tmp / "WEB_PROFILES_ROADMAP.md"
+        server = create_server(engine, host="127.0.0.1", port=0, export_path=export_path)
+        port = server.server_address[1]
+        thread = threading.Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+
+        def _post_json(path: str, payload: object) -> tuple[int, dict]:
+            req = urllib.request.Request(
+                f"http://127.0.0.1:{port}{path}",
+                data=json.dumps(payload).encode("utf-8"),
+                headers={"Content-Type": "application/json"},
+                method="POST",
+            )
+            try:
+                with urllib.request.urlopen(req) as resp:
+                    return resp.status, json.loads(resp.read().decode("utf-8"))
+            except urllib.error.HTTPError as exc:
+                return exc.code, json.loads(exc.read().decode("utf-8"))
+
+        try:
+            base_url = f"http://127.0.0.1:{port}"
+
+            # /api/profiles discovers both roadmaps and excludes tutors/example_config.
+            with urllib.request.urlopen(f"{base_url}/api/profiles") as resp:
+                self.assertEqual(resp.headers.get("Cache-Control"), "no-store")
+                prof_data = json.loads(resp.read().decode("utf-8"))
+            profile_ids = {p["id"] for p in prof_data["profiles"]}
+            self.assertIn("aiml_6month_roadmap.json", profile_ids)
+            self.assertIn("genai_nlp_fasttrack_12week.json", profile_ids)
+            self.assertNotIn("tutors.json", profile_ids)
+            self.assertNotIn("example_config.json", profile_ids)
+
+            # /api/profile rejects path traversal & unknown files with 400.
+            for bad_id in ("../secret.json", "configs/tutors.json", "tutors.json", "missing.json"):
+                status, _ = _post_json("/api/profile", {"id": bad_id})
+                self.assertEqual(status, 400, f"Expected 400 for profile id {bad_id!r}")
+
+            # Mark default profile task & verify /api/backup attachment.
+            status, _ = _post_json("/api/task", {"task_id": "W01-T1", "status": "done", "notes": "bk"})
+            self.assertEqual(status, 200)
+            with urllib.request.urlopen(f"{base_url}/api/backup") as resp:
+                self.assertEqual(resp.headers.get("Cache-Control"), "no-store")
+                disp = resp.headers.get("Content-Disposition", "")
+                self.assertIn("attachment;", disp)
+                self.assertIn(".json", disp)
+                backup_payload = json.loads(resp.read().decode("utf-8"))
+            self.assertIn("W01-T1", backup_payload["entries"])
+
+            # /api/restore rejects invalid payloads with 400.
+            bad_restores = [
+                {"version": 2, "entries": {}},
+                {"version": 1, "entries": "nope"},
+                {
+                    "version": 1,
+                    "entries": {
+                        "UNKNOWN-9": {"task_id": "UNKNOWN-9", "status": "done", "updated_at": "2026-12-25T10:00:00+00:00"}
+                    },
+                },
+                {
+                    "version": 1,
+                    "entries": {
+                        "W01-T1": {
+                            "task_id": "W01-T1",
+                            "status": "done",
+                            "updated_at": "2026-12-25T10:00:00+00:00",
+                            "notes": "x" * 4001,
+                        }
+                    },
+                },
+            ]
+            for idx, payload in enumerate(bad_restores):
+                status, _ = _post_json("/api/restore", payload)
+                self.assertEqual(status, 400, f"Expected 400 for bad restore #{idx}")
+
+            # /api/restore succeeds with valid entries including a TODO note.
+            valid_restore = {
+                "version": 1,
+                "entries": {
+                    "W01-T1": {
+                        "task_id": "W01-T1",
+                        "status": "done",
+                        "updated_at": "2026-12-25T10:00:00+00:00",
+                        "notes": "Restored done",
+                    },
+                    "W01-T2": {
+                        "task_id": "W01-T2",
+                        "status": "todo",
+                        "updated_at": "2026-12-25T10:05:00+00:00",
+                        "notes": "Keep this TODO note",
+                    },
+                },
+            }
+            def _find_task_in_state(state_obj: dict, tid: str) -> dict:
+                for month in state_obj["plan"]["months"]:
+                    for week in month["weeks"]:
+                        for task in week["tasks"]:
+                            if task["id"] == tid:
+                                return task
+                raise AssertionError(f"Task {tid} not found in state payload")
+
+            status, restored = _post_json("/api/restore", valid_restore)
+            self.assertEqual(status, 200)
+            self.assertEqual(restored["restored_count"], 2)
+            state_after = json.loads(urllib.request.urlopen(f"{base_url}/api/state").read().decode("utf-8"))
+            t2 = _find_task_in_state(state_after, "W01-T2")
+            self.assertEqual(t2["status"], "todo")
+            self.assertEqual(t2["notes"], "Keep this TODO note")
+
+            # Switch to fast-track profile -> progress must be isolated!
+            status, sw = _post_json("/api/profile", {"id": "genai_nlp_fasttrack_12week.json"})
+            self.assertEqual(status, 200)
+            self.assertEqual(sw["summary"]["total_tasks"], 37)
+            self.assertEqual(sw["summary"]["completed_tasks"], 0)
+            self.assertEqual(_post_json("/api/task", {"task_id": "G01-T1", "status": "done", "notes": "fast"})[0], 200)
+
+            # /api/reset rejects missing or non-true confirm with 400.
+            self.assertEqual(_post_json("/api/reset", {})[0], 400)
+            self.assertEqual(_post_json("/api/reset", {"confirm": False})[0], 400)
+            self.assertEqual(_post_json("/api/reset", {"confirm": True})[0], 200)
+            ft_after_reset = json.loads(urllib.request.urlopen(f"{base_url}/api/state").read().decode("utf-8"))
+            self.assertEqual(ft_after_reset["summary"]["completed_tasks"], 0)
+
+            # Switch back -> default profile's restored progress was untouched!
+            status, back = _post_json("/api/profile", {"id": "aiml_6month_roadmap.json"})
+            self.assertEqual(status, 200)
+            self.assertEqual(back["summary"]["completed_tasks"], 1)
+            self.assertEqual(_find_task_in_state(back, "W01-T2")["notes"], "Keep this TODO note")
         finally:
             server.shutdown()
             server.server_close()
