@@ -74,6 +74,9 @@ python planner.py schedule --start 2026-12-28 --hours 2 --days 6 --limit 25
 
 # Regenerate ROADMAP.md with your live checkboxes & notes
 python planner.py export --out ROADMAP.md
+
+# Or launch the interactive local web dashboard (opens in your browser)
+python planner.py web
 ```
 
 Optional editable install (enables the `aiml-planner` command directly):

@@ -69,6 +69,12 @@ def build_parser() -> argparse.ArgumentParser:
     reset_cmd = sub.add_parser("reset", help="Clear all saved progress.")
     reset_cmd.add_argument("--confirm", action="store_true", help="Required flag to confirm reset.")
 
+    web_cmd = sub.add_parser("web", help="Launch the local browser dashboard.")
+    web_cmd.add_argument("--host", default="127.0.0.1", help="Host to bind (default: 127.0.0.1).")
+    web_cmd.add_argument("--port", type=int, default=8765, help="Port to bind (default: 8765).")
+    web_cmd.add_argument("--out", default="ROADMAP.md", help="Export target for the Export button.")
+    web_cmd.add_argument("--no-open", action="store_true", help="Do not auto-open the system browser.")
+
     return parser
 
 
@@ -205,6 +211,24 @@ def main(argv: Sequence[str] | None = None) -> int:
             return 1
         engine.reset_progress()
         print("Cleared all saved progress.")
+        return 0
+
+    if args.command == "web":
+        import webbrowser
+
+        from aiml_planner.web import create_server
+
+        url = f"http://{args.host}:{args.port}"
+        server = create_server(engine, host=args.host, port=args.port, export_path=args.out)
+        print(f"Serving AI/ML Study Planner dashboard at {url} (Ctrl+C to stop)")
+        if not args.no_open:
+            webbrowser.open(url)
+        try:
+            server.serve_forever()
+        except KeyboardInterrupt:
+            print("\nDashboard stopped.")
+        finally:
+            server.server_close()
         return 0
 
     return 1

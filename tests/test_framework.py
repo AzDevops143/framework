@@ -23,6 +23,7 @@ from aiml_planner import (  # noqa: E402
     load_config,
 )
 from aiml_planner.cli import main as cli_main  # noqa: E402
+from aiml_planner.web import create_server  # noqa: E402
 
 
 class TestRoadmapAndEngine(unittest.TestCase):
@@ -150,6 +151,44 @@ class TestRoadmapAndEngine(unittest.TestCase):
         self.assertEqual(cli_main([*base, "export", "--out", str(out_path)]), 0)
         self.assertTrue(out_path.exists())
         self.assertEqual(cli_main([*base, "reset", "--confirm"]), 0)
+
+    def test_web_dashboard_endpoints(self) -> None:
+        import threading
+        import urllib.request
+
+        export_path = Path(self.tmpdir.name) / "WEB_ROADMAP.md"
+        server = create_server(self.engine, host="127.0.0.1", port=0, export_path=export_path)
+        port = server.server_address[1]
+        thread = threading.Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        try:
+            base_url = f"http://127.0.0.1:{port}"
+            html = urllib.request.urlopen(f"{base_url}/").read().decode("utf-8")
+            self.assertIn("AI/ML 6-Month Study Planner", html)
+
+            state = json.loads(urllib.request.urlopen(f"{base_url}/api/state?hours=2").read().decode("utf-8"))
+            self.assertEqual(state["summary"]["total_tasks"], 76)
+
+            req = urllib.request.Request(
+                f"{base_url}/api/task",
+                data=json.dumps({"task_id": "W01-T1", "status": "done", "notes": "via web"}).encode("utf-8"),
+                headers={"Content-Type": "application/json"},
+                method="POST",
+            )
+            resp = json.loads(urllib.request.urlopen(req).read().decode("utf-8"))
+            self.assertEqual(resp["status"], "done")
+
+            sched = json.loads(
+                urllib.request.urlopen(f"{base_url}/api/schedule?start=2026-12-28&hours=2&days=6").read().decode("utf-8")
+            )
+            self.assertEqual(sched["total_days"], 143)
+
+            exp_req = urllib.request.Request(f"{base_url}/api/export", data=b"{}", method="POST")
+            urllib.request.urlopen(exp_req).read()
+            self.assertTrue(export_path.exists())
+        finally:
+            server.shutdown()
+            server.server_close()
 
 
 if __name__ == "__main__":
