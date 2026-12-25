@@ -158,6 +158,61 @@ class PlannerEngine:
             return None
         return slots[-1].study_date.isoformat()
 
+    def compute_velocity_eta(
+        self,
+        daily_hours: float = 2.0,
+        study_days_per_week: int = 6,
+        progress: dict[str, ProgressEntry] | None = None,
+    ) -> dict[str, Any]:
+        """Compute recent 14-day study velocity and realistic finish date ETA."""
+        entries = progress if progress is not None else self.storage.load_progress()
+        today = date.today()
+        cutoff = today - timedelta(days=13)
+        task_hours = {t.id: t.hours for t in self.plan.all_tasks()}
+
+        hours_14d = 0.0
+        remaining_hours = 0.0
+        for task in self.plan.all_tasks():
+            entry = entries.get(task.id)
+            if entry and entry.status == TaskStatus.DONE:
+                dt = _parse_iso_datetime(entry.updated_at)
+                if dt is not None and cutoff <= dt.astimezone().date() <= today:
+                    hours_14d += task_hours[task.id]
+            elif entry and entry.status == TaskStatus.SKIPPED:
+                continue
+            else:
+                remaining_hours += task.hours
+
+        planned_weekly = round(daily_hours * study_days_per_week, 1)
+        actual_weekly = round(hours_14d / 2.0, 1)
+        remaining_hours = round(remaining_hours, 1)
+
+        if remaining_hours <= 0:
+            pace_status = "complete"
+            pace_finish_date = None
+        elif actual_weekly <= 0:
+            pace_status = "starting"
+            pace_finish_date = None
+        else:
+            weeks_left = remaining_hours / actual_weekly
+            days_left = max(1, int(math.ceil(weeks_left * 7.0)))
+            pace_finish_date = (today + timedelta(days=days_left)).isoformat()
+            if actual_weekly >= planned_weekly * 1.1:
+                pace_status = "ahead"
+            elif actual_weekly >= planned_weekly * 0.8:
+                pace_status = "on_track"
+            else:
+                pace_status = "behind"
+
+        return {
+            "actual_hours_last_14d": round(hours_14d, 1),
+            "actual_hours_per_week": actual_weekly,
+            "planned_hours_per_week": planned_weekly,
+            "pace_status": pace_status,
+            "pace_finish_date": pace_finish_date,
+            "rebalance_start_date": today.isoformat(),
+        }
+
     def get_summary(
         self,
         daily_hours: float = 2.0,

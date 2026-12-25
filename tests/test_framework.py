@@ -964,6 +964,85 @@ class TestCliAndWeb(unittest.TestCase):
             server.shutdown()
             server.server_close()
 
+    def test_velocity_eta_and_job_application_store_and_web(self) -> None:
+        from aiml_planner.applications import JobApplicationStore
+
+        engine = build_default_registry().create_engine(
+            PlanConfig(roadmap_path=str(self.roadmap_path), progress_path=str(self.progress_path))
+        )
+        vel0 = engine.compute_velocity_eta(daily_hours=2.0, study_days_per_week=6)
+        self.assertEqual(vel0["pace_status"], "starting")
+        self.assertIsNone(vel0["pace_finish_date"])
+        engine.mark_task("W01-T1", TaskStatus.DONE)
+        engine.mark_task("W01-T2", TaskStatus.DONE)
+        vel1 = engine.compute_velocity_eta(daily_hours=2.0, study_days_per_week=6)
+        self.assertGreater(vel1["actual_hours_per_week"], 0.0)
+        self.assertIsNotNone(vel1["pace_finish_date"])
+
+        # JobApplicationStore unit tests.
+        store = JobApplicationStore(self.tmp / "applications.json")
+        self.assertEqual(store.build_payload()["summary"]["total"], 0)
+        app = store.add(
+            {
+                "company": "Acme AI",
+                "role": "Junior ML Engineer",
+                "status": "applied",
+                "applied_date": "2026-12-25",
+                "follow_up_date": "2027-01-01",
+                "jd_url": "https://example.com/jobs/1",
+                "notes": "Referred",
+            }
+        )
+        self.assertTrue(app.id.startswith("APP-"))
+        self.assertEqual(store.update(app.id, {"status": "interview"}).status, "interview")
+        self.assertEqual(store.build_payload()["summary"]["counts"]["interview"], 1)
+        with self.assertRaises(ValueError):
+            store.add({"company": "Bad", "role": "ML", "jd_url": "javascript:alert(1)"})
+        store.delete(app.id)
+        self.assertEqual(store.build_payload()["summary"]["total"], 0)
+
+        # Web /api/applications CRUD + validation.
+        server = create_server(engine, host="127.0.0.1", port=0, export_path=self.tmp / "R.md")
+        port = server.server_address[1]
+        thread = threading.Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+
+        def _post(path: str, payload: dict) -> tuple[int, dict]:
+            req = urllib.request.Request(
+                f"http://127.0.0.1:{port}{path}",
+                data=json.dumps(payload).encode("utf-8"),
+                headers={"Content-Type": "application/json"},
+                method="POST",
+            )
+            try:
+                with urllib.request.urlopen(req) as resp:
+                    return resp.status, json.loads(resp.read().decode("utf-8"))
+            except urllib.error.HTTPError as exc:
+                return exc.code, json.loads(exc.read().decode("utf-8"))
+
+        try:
+            base_url = f"http://127.0.0.1:{port}"
+            state = json.loads(urllib.request.urlopen(f"{base_url}/api/state").read().decode("utf-8"))
+            self.assertIn("velocity", state)
+            self.assertIsNotNone(state["velocity"]["pace_finish_date"])
+
+            st, created = _post(
+                "/api/applications",
+                {"company": "Beta Labs", "role": "NLP Engineer", "status": "applied", "jd_url": "https://example.com/nlp"},
+            )
+            self.assertEqual(st, 200)
+            app_id = created["id"]
+
+            self.assertEqual(_post("/api/applications", {"company": "", "role": "X"})[0], 400)
+            self.assertEqual(_post("/api/applications/update", {"id": app_id, "status": "offer"})[0], 200)
+            apps_payload = json.loads(urllib.request.urlopen(f"{base_url}/api/applications").read().decode("utf-8"))
+            self.assertEqual(apps_payload["summary"]["counts"]["offer"], 1)
+            self.assertEqual(_post("/api/applications/delete", {"id": app_id})[0], 200)
+            self.assertEqual(_post("/api/applications/delete", {"id": app_id})[0], 404)
+        finally:
+            server.shutdown()
+            server.server_close()
+
 
 if __name__ == "__main__":
     unittest.main()

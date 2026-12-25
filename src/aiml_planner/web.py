@@ -15,6 +15,7 @@ from pathlib import Path
 from typing import Any
 from urllib.parse import parse_qs, urlparse
 
+from aiml_planner.applications import JobApplicationStore
 from aiml_planner.core.engine import PlannerEngine
 from aiml_planner.exporters.csv_exporter import CsvReportExporter
 from aiml_planner.exporters.ics_exporter import IcsCalendarExporter
@@ -1745,6 +1746,7 @@ DASHBOARD_HTML = r"""<!DOCTYPE html>
         <button id="tab-roadmap" class="tab-btn active" role="tab" aria-selected="true" aria-controls="view-roadmap" data-view="roadmap">Roadmap</button>
         <button id="tab-schedule" class="tab-btn" role="tab" aria-selected="false" aria-controls="view-schedule" data-view="schedule">6-Month Schedule</button>
         <button id="tab-tutors" class="tab-btn" role="tab" aria-selected="false" aria-controls="view-tutors" data-view="tutors">Tutors &amp; Docs</button>
+        <button id="tab-jobs" class="tab-btn" role="tab" aria-selected="false" aria-controls="view-jobs" data-view="jobs">Jobs</button>
       </div>
       <div class="header-right-tools">
         <button id="data-btn" class="btn btn-icon" type="button" aria-label="Profiles and data backup" aria-haspopup="dialog" aria-controls="data-modal" title="Profiles, backup, restore &amp; reset (d)">
@@ -1760,6 +1762,7 @@ DASHBOARD_HTML = r"""<!DOCTYPE html>
             <li class="shortcut-item"><span>Roadmap view</span><span class="kbd">1</span></li>
             <li class="shortcut-item"><span>Schedule view</span><span class="kbd">2</span></li>
             <li class="shortcut-item"><span>Tutors &amp; Docs</span><span class="kbd">3</span></li>
+            <li class="shortcut-item"><span>Job Tracker</span><span class="kbd">4</span></li>
             <li class="shortcut-item"><span>Profiles &amp; Data</span><span class="kbd">d</span></li>
             <li class="shortcut-item"><span>Toggle light / dark</span><span class="kbd">t</span></li>
             <li class="shortcut-item"><span>Save inline note</span><span class="kbd">Enter</span></li>
@@ -1920,6 +1923,7 @@ DASHBOARD_HTML = r"""<!DOCTYPE html>
             <input id="sched-time" class="input input-sm num" type="time" value="19:00" style="width:106px" />
           </label>
           <button id="sched-generate-btn" class="btn btn-primary btn-sm" type="button" style="height:31px">Generate</button>
+          <button id="sched-rebalance-btn" class="btn btn-sm" type="button" style="height:31px" title="Missed a few days? Shift all remaining tasks to start today.">Rebalance from today</button>
           <a id="sched-ics-link" class="btn btn-sm" href="/api/calendar.ics" download style="height:31px;text-decoration:none;">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
             Export .ics (Google Calendar)
@@ -1996,6 +2000,101 @@ DASHBOARD_HTML = r"""<!DOCTYPE html>
     </div>
 
     <div id="tutors-grid" class="tutor-grid"></div>
+  </section>
+
+  <section id="view-jobs" class="hidden" role="tabpanel" aria-labelledby="tab-jobs">
+    <div class="card" style="margin-bottom:16px;border-left:4px solid var(--green);">
+      <div class="today-header" style="margin-bottom:4px;">
+        <div>
+          <h2 style="margin:0;font-size:1.08rem;">Job Application Tracker</h2>
+          <p class="stat-sub" style="margin:3px 0 0;">Track targeted AI/ML, NLP, and GenAI applications, follow-ups, and interviews in one place (saved locally in <code>data/applications.json</code>).</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="tutors-stats" id="jobs-stats"></div>
+
+    <div class="card" style="margin-bottom:16px;padding:16px 18px;">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px;">
+        <h3 id="job-form-heading" style="margin:0;font-size:0.96rem;">Add Application</h3>
+        <button id="job-cancel-edit" class="btn btn-sm btn-ghost hidden" type="button">Cancel edit</button>
+      </div>
+      <form id="job-form" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(175px,1fr));gap:10px;align-items:end;">
+        <input type="hidden" id="job-edit-id" value="" />
+        <label class="field">Company *
+          <input id="job-company" class="input input-sm" type="text" maxlength="200" required placeholder="e.g. Acme AI" />
+        </label>
+        <label class="field">Role *
+          <input id="job-role" class="input input-sm" type="text" maxlength="200" required placeholder="e.g. Junior ML Engineer" />
+        </label>
+        <label class="field">Status
+          <select id="job-status" class="input input-sm">
+            <option value="saved">Saved</option>
+            <option value="applied" selected>Applied</option>
+            <option value="screen">Screen</option>
+            <option value="interview">Interview</option>
+            <option value="offer">Offer</option>
+            <option value="rejected">Rejected</option>
+          </select>
+        </label>
+        <label class="field">Applied Date
+          <input id="job-applied" class="input input-sm num" type="date" />
+        </label>
+        <label class="field">Follow-up Date
+          <input id="job-followup" class="input input-sm num" type="date" />
+        </label>
+        <label class="field">Job Link (URL)
+          <input id="job-url" class="input input-sm" type="url" maxlength="1000" placeholder="https://..." />
+        </label>
+        <label class="field" style="grid-column:1 / -1;">Notes / Referral / Resume Version
+          <input id="job-notes" class="input input-sm" type="text" maxlength="2000" placeholder="e.g. Referred by friend; tailored RAG capstone resume v2" />
+        </label>
+        <div style="grid-column:1 / -1;display:flex;gap:8px;justify-content:flex-end;">
+          <button id="job-submit-btn" class="btn btn-primary btn-sm" type="submit">Add Application</button>
+        </div>
+      </form>
+    </div>
+
+    <div class="card toolbar">
+      <div class="toolbar-row">
+        <div class="search-wrap">
+          <span class="search-icon" aria-hidden="true">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          </span>
+          <input id="job-search-input" class="input search-input" type="search" placeholder="Search company, role, or notes..." aria-label="Search job applications" />
+        </div>
+        <div class="pill-group" id="job-status-pills" role="group" aria-label="Filter applications by status">
+          <button class="filter-pill active" type="button" data-job-status="all">All</button>
+          <button class="filter-pill" type="button" data-job-status="saved">Saved</button>
+          <button class="filter-pill" type="button" data-job-status="applied">Applied</button>
+          <button class="filter-pill" type="button" data-job-status="screen">Screen</button>
+          <button class="filter-pill" type="button" data-job-status="interview">Interview</button>
+          <button class="filter-pill" type="button" data-job-status="offer">Offer</button>
+          <button class="filter-pill" type="button" data-job-status="rejected">Rejected</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="card" style="padding:0;overflow:hidden;">
+      <div class="table-scroll">
+        <table class="schedule-table">
+          <thead>
+            <tr>
+              <th class="col-nowrap">Company</th>
+              <th>Role</th>
+              <th class="col-nowrap">Status</th>
+              <th class="col-nowrap">Applied</th>
+              <th class="col-nowrap">Follow-up</th>
+              <th>Notes &amp; Link</th>
+              <th class="col-nowrap">Actions</th>
+            </tr>
+          </thead>
+          <tbody id="jobs-body">
+            <tr><td colspan="7" style="text-align:center;color:var(--text-muted);padding:24px;">No applications tracked yet. Add your first target role above!</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
   </section>
 </main>
 
@@ -2374,6 +2473,20 @@ DASHBOARD_HTML = r"""<!DOCTYPE html>
     const days = getStudyDays();
     const finish = computeProjectedFinish(s.remaining_hours, hours, days);
     const curMonth = Math.min(STATE.plan.duration_months, Math.ceil(s.current_week / 4));
+    const vel = STATE.velocity || null;
+    const paceLabels = {
+      ahead: { text: "Ahead of pace", color: "var(--green-text)" },
+      on_track: { text: "On track", color: "var(--accent-text)" },
+      behind: { text: "Behind pace", color: "var(--amber-text)" },
+      complete: { text: "Complete", color: "var(--green-text)" },
+      starting: { text: "Log tasks for actual ETA", color: "var(--text-muted)" },
+    };
+    const paceInfo = vel ? (paceLabels[vel.pace_status] || paceLabels.starting) : null;
+    const paceLine = vel
+      ? (vel.pace_finish_date
+        ? `Actual: ${vel.actual_hours_per_week.toFixed(1)}h/wk · ETA ${vel.pace_finish_date} (${paceInfo.text})`
+        : `${paceInfo.text} (target ${vel.planned_hours_per_week.toFixed(1)}h/wk)`)
+      : `Focus: Week ${s.current_week} · Month ${curMonth}`;
     const streak = Number(s.streak_days || 0);
     const lastUpdated = formatRelativeTime(s.last_updated);
 
@@ -2421,7 +2534,7 @@ DASHBOARD_HTML = r"""<!DOCTYPE html>
           <div class="stat-value num" style="font-size:1.42rem;">${escapeHtml(finish.label)}</div>
           <div class="stat-sub num">${escapeHtml(finish.sub)}</div>
         </div>
-        <div class="stat-sub" style="margin-top:10px;font-weight:600;color:var(--accent-text)">Focus: Week ${s.current_week} · Month ${curMonth}</div>
+        <div class="stat-sub" style="margin-top:10px;font-weight:600;color:${paceInfo ? paceInfo.color : "var(--accent-text)"}">${escapeHtml(paceLine)}</div>
       </div>
 
       <div class="card stat-card">
@@ -2800,18 +2913,25 @@ DASHBOARD_HTML = r"""<!DOCTYPE html>
     });
   }
 
+  let JOBS = null;
+  let jobStatusFilter = "all";
+  let confirmDeleteJobId = null;
+
   function switchView(view) {
     currentView = view;
     const isRoadmap = view === "roadmap";
     const isSchedule = view === "schedule";
     const isTutors = view === "tutors";
+    const isJobs = view === "jobs";
     document.getElementById("view-roadmap").classList.toggle("hidden", !isRoadmap);
     document.getElementById("view-schedule").classList.toggle("hidden", !isSchedule);
     document.getElementById("view-tutors").classList.toggle("hidden", !isTutors);
+    document.getElementById("view-jobs").classList.toggle("hidden", !isJobs);
     const tabs = [
       ["tab-roadmap", isRoadmap],
       ["tab-schedule", isSchedule],
       ["tab-tutors", isTutors],
+      ["tab-jobs", isJobs],
     ];
     for (const [id, active] of tabs) {
       const el = document.getElementById(id);
@@ -2821,6 +2941,115 @@ DASHBOARD_HTML = r"""<!DOCTYPE html>
     }
     if (isSchedule) loadSchedule();
     if (isTutors && !TUTORS) loadTutors();
+    if (isJobs) loadJobs();
+  }
+
+  async function loadJobs() {
+    try {
+      JOBS = await apiFetch("/api/applications");
+      hideErrorBanner();
+      renderJobs();
+    } catch (err) {
+      showErrorBanner(`Job tracker error: ${err.message}`);
+    }
+  }
+
+  function renderJobs() {
+    if (!JOBS) return;
+    const counts = (JOBS.summary && JOBS.summary.counts) || {};
+    const stats = document.getElementById("jobs-stats");
+    stats.innerHTML = `
+      <div class="tutor-mini-stat"><span class="stat-label">Total Tracked</span><span class="num">${JOBS.summary.total}</span></div>
+      <div class="tutor-mini-stat"><span class="stat-label">Applied</span><span class="num">${counts.applied || 0}</span></div>
+      <div class="tutor-mini-stat"><span class="stat-label">Screens / Interviews</span><span class="num">${(counts.screen || 0) + (counts.interview || 0)}</span></div>
+      <div class="tutor-mini-stat"><span class="stat-label">Offers</span><span class="num" style="color:var(--green-text)">${counts.offer || 0}</span></div>
+    `;
+    const q = (document.getElementById("job-search-input").value || "").trim().toLowerCase();
+    const todayStr = new Date().toISOString().slice(0, 10);
+    const rows = (JOBS.applications || []).filter((a) => {
+      if (jobStatusFilter !== "all" && a.status !== jobStatusFilter) return false;
+      if (!q) return true;
+      return `${a.company} ${a.role} ${a.notes}`.toLowerCase().includes(q);
+    });
+    const tbody = document.getElementById("jobs-body");
+    if (!rows.length) {
+      tbody.innerHTML = `<tr><td colspan="7" style="text-align:center;color:var(--text-muted);padding:24px;">No matching applications. Add a target role above!</td></tr>`;
+      return;
+    }
+    const statusOpts = ["saved", "applied", "screen", "interview", "offer", "rejected"];
+    tbody.innerHTML = rows.map((a) => {
+      const dueBadge = a.follow_up_date && a.status !== "rejected" && a.status !== "offer" && a.follow_up_date <= todayStr
+        ? ` <span class="badge" style="color:var(--amber-text);background:var(--amber-soft);border-color:var(--amber-border)">Due</span>`
+        : "";
+      const cleanUrl = a.jd_url ? safeHttpUrl(a.jd_url) : "";
+      const linkHtml = cleanUrl
+        ? `<a href="${escapeHtml(cleanUrl)}" target="_blank" rel="noopener noreferrer" style="color:var(--accent-text);font-weight:600;text-decoration:none;">Job Post ↗</a>`
+        : "";
+      const actionHtml = confirmDeleteJobId === a.id
+        ? `<button class="btn btn-sm" style="background:var(--red-bg);color:#fff;border-color:var(--red-bg)" type="button" data-job-delete-confirm="${escapeHtml(a.id)}">Confirm</button>
+           <button class="btn btn-sm btn-ghost" type="button" data-job-delete-cancel="1">Cancel</button>`
+        : `<button class="btn btn-sm btn-ghost" type="button" data-job-edit="${escapeHtml(a.id)}">Edit</button>
+           <button class="btn btn-sm btn-ghost" type="button" data-job-delete="${escapeHtml(a.id)}">Delete</button>`;
+      return `
+        <tr>
+          <td class="col-nowrap"><strong>${escapeHtml(a.company)}</strong></td>
+          <td>${escapeHtml(a.role)}</td>
+          <td class="col-nowrap">
+            <select class="input input-sm" aria-label="Status for ${escapeHtml(a.company)}" data-job-status-select="${escapeHtml(a.id)}">
+              ${statusOpts.map((st) => `<option value="${st}" ${a.status === st ? "selected" : ""}>${st.charAt(0).toUpperCase() + st.slice(1)}</option>`).join("")}
+            </select>
+          </td>
+          <td class="col-nowrap mono">${escapeHtml(a.applied_date || "—")}</td>
+          <td class="col-nowrap mono">${escapeHtml(a.follow_up_date || "—")}${dueBadge}</td>
+          <td style="min-width:180px;">${linkHtml}${linkHtml && a.notes ? " · " : ""}${formatInlineText(a.notes || "")}</td>
+          <td class="col-nowrap" style="display:flex;gap:4px;">${actionHtml}</td>
+        </tr>
+      `;
+    }).join("");
+  }
+
+  function resetJobForm() {
+    document.getElementById("job-form").reset();
+    document.getElementById("job-edit-id").value = "";
+    document.getElementById("job-status").value = "applied";
+    document.getElementById("job-form-heading").textContent = "Add Application";
+    document.getElementById("job-submit-btn").textContent = "Add Application";
+    document.getElementById("job-cancel-edit").classList.add("hidden");
+  }
+
+  async function submitJobForm(e) {
+    e.preventDefault();
+    const editId = document.getElementById("job-edit-id").value;
+    const payload = {
+      company: document.getElementById("job-company").value.trim(),
+      role: document.getElementById("job-role").value.trim(),
+      status: document.getElementById("job-status").value,
+      applied_date: document.getElementById("job-applied").value,
+      follow_up_date: document.getElementById("job-followup").value,
+      jd_url: document.getElementById("job-url").value.trim(),
+      notes: document.getElementById("job-notes").value.trim(),
+    };
+    try {
+      if (editId) {
+        await apiFetch("/api/applications/update", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ id: editId, ...payload }),
+        });
+        showToast("Updated application");
+      } else {
+        await apiFetch("/api/applications", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+        });
+        showToast(`Added ${payload.company}`);
+      }
+      resetJobForm();
+      await loadJobs();
+    } catch (err) {
+      showErrorBanner(`Could not save application: ${err.message}`);
+    }
   }
 
   // ---------- Tutors & Docs Hub ----------
@@ -3236,6 +3465,26 @@ DASHBOARD_HTML = r"""<!DOCTYPE html>
     document.getElementById("tab-roadmap").addEventListener("click", () => switchView("roadmap"));
     document.getElementById("tab-schedule").addEventListener("click", () => switchView("schedule"));
     document.getElementById("tab-tutors").addEventListener("click", () => switchView("tutors"));
+    document.getElementById("tab-jobs").addEventListener("click", () => switchView("jobs"));
+    document.getElementById("job-form").addEventListener("submit", submitJobForm);
+    document.getElementById("job-cancel-edit").addEventListener("click", resetJobForm);
+    document.getElementById("job-search-input").addEventListener("input", renderJobs);
+    document.querySelectorAll("#job-status-pills .filter-pill").forEach((b) => {
+      b.addEventListener("click", () => {
+        jobStatusFilter = b.dataset.jobStatus;
+        document.querySelectorAll("#job-status-pills .filter-pill").forEach((p) => {
+          p.classList.toggle("active", p.dataset.jobStatus === jobStatusFilter);
+        });
+        renderJobs();
+      });
+    });
+    document.getElementById("sched-rebalance-btn").addEventListener("click", () => {
+      const today = new Date();
+      document.getElementById("sched-start").value =
+        `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}-${String(today.getDate()).padStart(2, "0")}`;
+      loadSchedule();
+      showToast("Schedule rebalanced starting today");
+    });
     document.getElementById("export-btn").addEventListener("click", () => exportRoadmap("markdown"));
     document.getElementById("export-csv-btn").addEventListener("click", () => exportRoadmap("csv"));
     document.getElementById("data-btn").addEventListener("click", openDataModal);
@@ -3399,13 +3648,71 @@ DASHBOARD_HTML = r"""<!DOCTYPE html>
       if (cancelBtn) {
         openNoteEditors.delete(cancelBtn.dataset.cancelNote);
         renderRoadmap();
+        return;
+      }
+      const editJobBtn = e.target.closest("[data-job-edit]");
+      if (editJobBtn && JOBS) {
+        const app = (JOBS.applications || []).find((a) => a.id === editJobBtn.dataset.jobEdit);
+        if (app) {
+          document.getElementById("job-edit-id").value = app.id;
+          document.getElementById("job-company").value = app.company;
+          document.getElementById("job-role").value = app.role;
+          document.getElementById("job-status").value = app.status;
+          document.getElementById("job-applied").value = app.applied_date || "";
+          document.getElementById("job-followup").value = app.follow_up_date || "";
+          document.getElementById("job-url").value = app.jd_url || "";
+          document.getElementById("job-notes").value = app.notes || "";
+          document.getElementById("job-form-heading").textContent = `Edit ${app.company}`;
+          document.getElementById("job-submit-btn").textContent = "Save Changes";
+          document.getElementById("job-cancel-edit").classList.remove("hidden");
+          document.getElementById("job-company").focus();
+        }
+        return;
+      }
+      const delJobBtn = e.target.closest("[data-job-delete]");
+      if (delJobBtn) {
+        confirmDeleteJobId = delJobBtn.dataset.jobDelete;
+        renderJobs();
+        return;
+      }
+      if (e.target.closest("[data-job-delete-cancel]")) {
+        confirmDeleteJobId = null;
+        renderJobs();
+        return;
+      }
+      const delConfirm = e.target.closest("[data-job-delete-confirm]");
+      if (delConfirm) {
+        apiFetch("/api/applications/delete", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ id: delConfirm.dataset.jobDeleteConfirm }),
+        }).then(() => {
+          confirmDeleteJobId = null;
+          showToast("Deleted application");
+          loadJobs();
+        }).catch((err) => showErrorBanner(`Delete failed: ${err.message}`));
       }
     });
 
-    document.body.addEventListener("change", (e) => {
+    document.body.addEventListener("change", async (e) => {
       const check = e.target.closest("[data-check-task]");
       if (check) {
         updateTask(check.dataset.checkTask, check.checked ? "done" : "todo");
+        return;
+      }
+      const jobSelect = e.target.closest("[data-job-status-select]");
+      if (jobSelect) {
+        try {
+          await apiFetch("/api/applications/update", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ id: jobSelect.dataset.jobStatusSelect, status: jobSelect.value }),
+          });
+          showToast(`Status → ${jobSelect.value}`);
+          await loadJobs();
+        } catch (err) {
+          showErrorBanner(`Status update failed: ${err.message}`);
+        }
       }
     });
 
@@ -3445,6 +3752,8 @@ DASHBOARD_HTML = r"""<!DOCTYPE html>
         switchView("schedule");
       } else if (e.key === "3") {
         switchView("tutors");
+      } else if (e.key === "4") {
+        switchView("jobs");
       } else if (e.key === "d" || e.key === "D") {
         const modal = document.getElementById("data-modal");
         if (modal.classList.contains("hidden")) openDataModal();
@@ -3665,6 +3974,9 @@ def build_state_payload(engine: PlannerEngine, daily_hours: float = 2.0) -> dict
             "last_updated": last_updated,
         },
         "today": [_serialize_task(t) for t in today_tasks],
+        "velocity": engine.compute_velocity_eta(daily_hours=daily_hours, study_days_per_week=6, progress=progress)
+        if hasattr(engine, "compute_velocity_eta")
+        else None,
     }
 
 
@@ -3782,6 +4094,7 @@ def make_handler(
     initial_progress_path = Path(raw_progress) if raw_progress is not None else Path("data/progress.json")
     default_profile_id = initial_roadmap_path.name
     profile_state = {"active": default_profile_id}
+    applications_store = JobApplicationStore(initial_progress_path.parent / "applications.json")
 
     def _progress_path_for(profile_id: str) -> Path:
         if profile_id == default_profile_id:
@@ -3840,6 +4153,12 @@ def make_handler(
                         cache_control="no-store",
                         extra_headers={"Content-Disposition": f'attachment; filename="{filename}"'},
                     )
+                    return
+
+                if parsed.path == "/api/applications":
+                    with state_lock:
+                        payload = applications_store.build_payload()
+                    self._send_json(HTTPStatus.OK, payload)
                     return
 
                 if parsed.path == "/api/tutors":
@@ -4112,6 +4431,80 @@ def make_handler(
                             "restored_at": datetime.now(timezone.utc).replace(microsecond=0).isoformat(),
                         },
                     )
+                    return
+
+                if parsed.path == "/api/applications":
+                    media_type = _content_type_media(self.headers.get("Content-Type"))
+                    if media_type != "application/json":
+                        self._drain_bounded()
+                        self.close_connection = True
+                        self._send_json(
+                            HTTPStatus.UNSUPPORTED_MEDIA_TYPE,
+                            {"error": "Content-Type must be application/json."},
+                            close_conn=True,
+                        )
+                        return
+                    raw = self._read_body()
+                    if raw is None:
+                        return
+                    data = self._parse_json_object(raw)
+                    with state_lock:
+                        record = applications_store.add(data)
+                    self._send_json(HTTPStatus.OK, record.to_dict())
+                    return
+
+                if parsed.path == "/api/applications/update":
+                    media_type = _content_type_media(self.headers.get("Content-Type"))
+                    if media_type != "application/json":
+                        self._drain_bounded()
+                        self.close_connection = True
+                        self._send_json(
+                            HTTPStatus.UNSUPPORTED_MEDIA_TYPE,
+                            {"error": "Content-Type must be application/json."},
+                            close_conn=True,
+                        )
+                        return
+                    raw = self._read_body()
+                    if raw is None:
+                        return
+                    data = self._parse_json_object(raw)
+                    app_id = str(data.get("id") or "").strip()
+                    if not app_id:
+                        raise ValueError("Missing required field 'id'.")
+                    try:
+                        with state_lock:
+                            updated = applications_store.update(app_id, data)
+                    except KeyError as exc:
+                        self._send_json(HTTPStatus.NOT_FOUND, {"error": str(exc.args[0])})
+                        return
+                    self._send_json(HTTPStatus.OK, updated.to_dict())
+                    return
+
+                if parsed.path == "/api/applications/delete":
+                    media_type = _content_type_media(self.headers.get("Content-Type"))
+                    if media_type != "application/json":
+                        self._drain_bounded()
+                        self.close_connection = True
+                        self._send_json(
+                            HTTPStatus.UNSUPPORTED_MEDIA_TYPE,
+                            {"error": "Content-Type must be application/json."},
+                            close_conn=True,
+                        )
+                        return
+                    raw = self._read_body()
+                    if raw is None:
+                        return
+                    data = self._parse_json_object(raw)
+                    app_id = str(data.get("id") or "").strip()
+                    if not app_id:
+                        raise ValueError("Missing required field 'id'.")
+                    try:
+                        with state_lock:
+                            applications_store.delete(app_id)
+                    except KeyError as exc:
+                        self._send_json(HTTPStatus.NOT_FOUND, {"error": str(exc.args[0])})
+                        return
+                    self._send_json(HTTPStatus.OK, {"deleted": app_id})
                     return
 
                 if parsed.path == "/api/reset":

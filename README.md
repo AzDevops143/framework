@@ -139,6 +139,14 @@ Click the **Profiles & Data** (`⚙`, shortcut `d`) button in the dashboard head
 
 ---
 
+## Actual-Pace ETA, Rebalancer & Job Application Tracker
+
+- **Actual-Pace ETA:** The **Projected Finish** card compares your real 14-day completed hours against your target weekly pace (`Ahead`, `On track`, or `Behind`) and shows a realistic finish date.
+- **Rebalance from today:** Missed a few days? Click **`Rebalance from today`** on the **Schedule** tab to shift all remaining tasks cleanly starting today (and refresh the `.ics` export link).
+- **Job Application Tracker (`Jobs` tab / key `4`):** Track target companies, roles, status (`Saved`, `Applied`, `Screen`, `Interview`, `Offer`, `Rejected`), follow-up due badges, job links, and notes — stored atomically in `data/applications.json` via `JobApplicationStore`.
+
+---
+
 ## What You Might Miss (Common Beginner Traps)
 
 Even the best roadmap won't get you hired if you fall into these traps:
