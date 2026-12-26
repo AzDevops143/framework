@@ -5,7 +5,7 @@ Examples:
     python planner.py today --hours 2
     python planner.py week 1
     python planner.py done W01-T1 --notes "Installed Python 3.13 + VS Code"
-    python planner.py export --out ROADMAP.md
+    python planner.py export --out MY_PROGRESS.md
 """
 
 from __future__ import annotations

@@ -81,8 +81,8 @@ python planner.py done W01-T1 --notes "Set up Python 3.12+ + GitHub repo"
 python planner.py schedule --start 2026-12-28 --hours 2 --days 6 --limit 25
 
 # Export live Markdown (default) or CSV spreadsheet report
-python planner.py export --format markdown --out ROADMAP.md
-python planner.py export --format csv --out ROADMAP.csv
+python planner.py export --format markdown --out MY_PROGRESS.md
+python planner.py export --format csv --out MY_PROGRESS.csv
 
 # Launch the interactive local web dashboard (opens in your browser)
 # Includes Roadmap, 6-Month Schedule, Tutors & Docs Hub, CSV/MD export, and Data & Profiles modal
@@ -106,7 +106,7 @@ aiml-planner status
 `configs/tutors.json` ships a curated, 100% free directory of top AI/ML **video tutors** (e.g., 3Blue1Brown, StatQuest, Andrej Karpathy, Corey Schafer, CampusX, Krish Naik, freeCodeCamp, TechWorld with Nana, NeetCode) and **official docs / interactive websites** (Kaggle Learn, Hugging Face LLM Course, PyTorch Tutorials, scikit-learn, FastAPI, SQLBolt, Exercism, MLflow).
 
 - **Web Dashboard:** Open the **Tutors & Docs** tab to filter by type (`Video Tutors`, `Websites & Docs`, `Interactive Practice`), month (`M1`–`M6`), or keyword, and click straight into channels or official sites.
-- **Task-Level Pairing:** Each roadmap task pairs authoritative docs/websites with direct video tutorials right inside the task card and exported `ROADMAP.md`.
+- **Task-Level Pairing:** Each roadmap task pairs authoritative docs/websites with direct video tutorials right inside the task card and exported progress report.
 - **Programmatic Access:** Use `load_tutors()` from `aiml_planner.config` or query `GET /api/tutors` on the dashboard server.
 
 ---
@@ -158,7 +158,7 @@ Even the best roadmap won't get you hired if you fall into these traps:
 - **Ignoring communication & trade-offs:** Interviews test *why* (TF-IDF vs. DistilBERT, BM25 vs. dense, precision vs. recall). Record a 2-minute walkthrough explaining design decisions for each milestone project.
 - **Cloud & Postgres depth:** Many junior JDs expect basic cloud storage/IAM/serving (AWS/GCP/Azure) and Postgres/`pgvector` alongside SQLite. Treat those as high-ROI Month 5–6 stretch goals.
 - **Free GPU & API surprises:** Keep CPU baselines ready alongside Kaggle/Colab free GPU tiers (Month 4) and local **Ollama** or free API tiers (Month 5).
-- **Forgetting to back up progress (and git hygiene):** Your progress lives locally in `data/progress.json` (timestamps stored as UTC ISO-8601 and evaluated in your local timezone). Click **Export CSV** / **Export ROADMAP.md** regularly to back it up, and run `git update-index --skip-worktree data/progress.json` if you don't want daily check-offs to dirty `git status`.
+- **Forgetting to back up progress (and git hygiene):** Your progress lives locally in `data/progress.json` (timestamps stored as UTC ISO-8601 and evaluated in your local timezone). Click **Export CSV** / **Export progress report** regularly to back it up, and run `git update-index --skip-worktree data/progress.json` if you don't want daily check-offs to dirty `git status`.
 - **Role scope:** Intuition-first math fits Applied AI/ML & NLP Engineer roles—not PhD/Research Scientist or custom CUDA kernel roles.
 
 ---
