@@ -35,6 +35,8 @@ from aiml_planner import (  # noqa: E402
     load_config,
 )
 from aiml_planner.cli import main as cli_main  # noqa: E402
+from aiml_planner.core.engine import PlannerEngine  # noqa: E402
+from aiml_planner.exporters.markdown_exporter import MarkdownReportExporter  # noqa: E402
 from aiml_planner.config import load_tutors  # noqa: E402
 from aiml_planner.exporters.csv_exporter import CSV_COLUMNS, CsvReportExporter  # noqa: E402
 from aiml_planner.exporters.markdown_exporter import _format_resource_link  # noqa: E402
@@ -1042,6 +1044,44 @@ class TestCliAndWeb(unittest.TestCase):
         finally:
             server.shutdown()
             server.server_close()
+
+
+class TestRegressions(unittest.TestCase):
+    def setUp(self) -> None:
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.dir = Path(tmp.name)
+        root = Path(__file__).resolve().parents[1]
+        self.engine = PlannerEngine(
+            JsonRoadmapProvider(root / "configs" / "aiml_6month_roadmap.json"),
+            JsonStorageBackend(self.dir / "progress.json"),
+            WeeklyBudgetScheduler(),
+            MarkdownReportExporter(),
+        )
+
+    def test_editing_note_keeps_completion_date(self) -> None:
+        task_id = self.engine.plan.all_tasks()[0].id
+        old = "2020-01-01T00:00:00+00:00"
+        self.engine.storage.save_progress(
+            {task_id: ProgressEntry(task_id, TaskStatus.DONE, old, "")}
+        )
+        entry = self.engine.mark_task(task_id, TaskStatus.DONE, notes="repo link")
+        self.assertEqual(entry.updated_at, old)
+        self.assertEqual(entry.notes, "repo link")
+
+    def test_foreign_host_header_is_rejected(self) -> None:
+        server = create_server(self.engine, port=0, export_path=self.dir / "r.md")
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        self.addCleanup(server.server_close)
+        self.addCleanup(server.shutdown)
+        url = f"http://127.0.0.1:{server.server_port}/api/state"
+        request = urllib.request.Request(url, headers={"Host": "evil.example"})
+        with self.assertRaises(urllib.error.HTTPError) as caught:
+            urllib.request.urlopen(request, timeout=5)
+        self.assertEqual(caught.exception.code, 403)
+        caught.exception.close()
+        with urllib.request.urlopen(url, timeout=5) as response:
+            self.assertEqual(response.status, 200)
 
 
 if __name__ == "__main__":
