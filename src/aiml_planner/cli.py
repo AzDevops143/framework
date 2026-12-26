@@ -76,7 +76,7 @@ def build_parser() -> argparse.ArgumentParser:
     export_cmd.add_argument(
         "--out",
         default=None,
-        help="Output file path (default: ROADMAP.md, ROADMAP.csv, or study_schedule.ics).",
+        help="Output file path (default: MY_PROGRESS.md, MY_PROGRESS.csv, or study_schedule.ics).",
     )
     export_cmd.add_argument("--start", default=None, help="Schedule start date for --format ics (YYYY-MM-DD).")
     export_cmd.add_argument("--hours", type=float, default=None, help="Study hours/day for --format ics.")
@@ -89,7 +89,7 @@ def build_parser() -> argparse.ArgumentParser:
     web_cmd = sub.add_parser("web", help="Launch the local browser dashboard.")
     web_cmd.add_argument("--host", default="127.0.0.1", help="Host to bind (default: 127.0.0.1).")
     web_cmd.add_argument("--port", type=int, default=8765, help="Port to bind (default: 8765).")
-    web_cmd.add_argument("--out", default="ROADMAP.md", help="Export target for the Export button.")
+    web_cmd.add_argument("--out", default="MY_PROGRESS.md", help="Export target for the Export button.")
     web_cmd.add_argument("--no-open", action="store_true", help="Do not auto-open the system browser.")
 
     return parser
@@ -352,7 +352,7 @@ def _dispatch(args: argparse.Namespace) -> int:
             print(f"Exported {len(slots)} Google Calendar sessions (ics) to {out}")
             return 0
 
-        default_out = "ROADMAP.csv" if config.exporter == "csv" else "ROADMAP.md"
+        default_out = "MY_PROGRESS.csv" if config.exporter == "csv" else "MY_PROGRESS.md"
         out = Path(args.out if args.out is not None else default_out)
         engine.export_report(
             out,

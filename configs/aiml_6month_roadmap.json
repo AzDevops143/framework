@@ -1480,7 +1480,7 @@
               "title": "Final roadmap retrospective & post-6-month specialization plan",
               "hours": 2.0,
               "category": "review",
-              "deliverable": "Done when: you export final progress (`python planner.py export --out ROADMAP.md`), archive metrics across all 6 months, and pick 1 post-month-6 track (MLOps/infra, fine-tuning/post-training, or evals/agents).",
+              "deliverable": "Done when: you export final progress (`python planner.py export --out MY_PROGRESS.md`), archive metrics across all 6 months, and pick 1 post-month-6 track (MLOps/infra, fine-tuning/post-training, or evals/agents).",
               "resources": [
                 "AI Engineer Roadmap (https://roadmap.sh/ai-engineer)",
                 "Hugging Face LLM Course (https://huggingface.co/learn/llm-course)",

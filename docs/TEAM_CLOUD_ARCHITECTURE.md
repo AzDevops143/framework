@@ -84,5 +84,5 @@ Because `aiml-planner` uses **Inversion of Control**, you do **not** need to rew
 
 Until you deploy a hosted backend, a small group of 2–5 friends can track together for free:
 1. Each member clones `https://github.com/AzDevops143/framework`.
-2. Everyone runs `python planner.py web` locally and exports **`ROADMAP.md`**, **`CSV`**, or **`Backup JSON`** weekly.
+2. Everyone runs `python planner.py web` locally and exports **`MY_PROGRESS.md`**, **`CSV`**, or **`Backup JSON`** weekly.
 3. Each member imports the `.ics` schedule into their own **Google Calendar** for shared evening study accountability!

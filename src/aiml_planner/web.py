@@ -3387,7 +3387,7 @@ DASHBOARD_HTML = r"""<!DOCTYPE html>
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ format }),
       });
-      lastExportPath = data.output_path || (isCsv ? "ROADMAP.csv" : "ROADMAP.md");
+      lastExportPath = data.output_path || (isCsv ? "MY_PROGRESS.csv" : "MY_PROGRESS.md");
       const ts = data.exported_at ? new Date(data.exported_at).toLocaleTimeString() : new Date().toLocaleTimeString();
       document.getElementById("export-banner-text").textContent = `Exported ${lastExportPath} (${format.toUpperCase()}) at ${ts}`;
       document.getElementById("export-banner").classList.remove("hidden");
@@ -4710,7 +4710,7 @@ def create_server(
     engine: PlannerEngine,
     host: str = "127.0.0.1",
     port: int = 8765,
-    export_path: str | Path = "ROADMAP.md",
+    export_path: str | Path = "MY_PROGRESS.md",
     tutors_path: str | Path | None = None,
 ) -> ThreadingHTTPServer:
     """Instantiate the local dashboard HTTP server."""
