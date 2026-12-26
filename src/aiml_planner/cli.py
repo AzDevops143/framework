@@ -9,6 +9,7 @@ from dataclasses import replace
 from datetime import date
 from pathlib import Path
 
+from aiml_planner.revision import RevisionStore
 from aiml_planner.config import load_config
 from aiml_planner.models import PlanConfig, TaskStatus
 from aiml_planner.plugins.registry import build_default_registry
@@ -48,6 +49,9 @@ def build_parser() -> argparse.ArgumentParser:
 
     month_cmd = sub.add_parser("month", help="Show overview and weeks for a specific month.")
     month_cmd.add_argument("number", type=int, help="Month number (1-6).")
+
+    revise_cmd = sub.add_parser("revise", help="Show tasks due for revision (3, 7 and 21 days).")
+    revise_cmd.add_argument("--done", metavar="TASK_ID", help="Mark a due review as finished.")
 
     done_cmd = sub.add_parser("done", help="Mark a task as completed.")
     done_cmd.add_argument("task_id", help="Task ID, e.g. W01-T1.")
@@ -209,9 +213,33 @@ def _dispatch(args: argparse.Namespace) -> int:
                 print(f"     Milestone: {row['milestone_project']}")
         return 0
 
+    if args.command == "revise":
+        store = RevisionStore(config.progress_path)
+        progress = engine.get_progress()
+        if args.done:
+            store.mark(progress, args.done)
+            print(f"Review recorded for {args.done.upper()}.")
+            return 0
+        due = store.due(progress)
+        if not due:
+            upcoming = store.pending(progress)
+            when = f" Next one: {upcoming[0].due.isoformat()}." if upcoming else ""
+            print(f"Nothing to revise today.{when}")
+            return 0
+        print("=== Revise Today ===")
+        for review in due:
+            task = engine.plan.find_task(review.task_id)
+            if task is not None:
+                print(f"- [{task.id}] review {review.number}/3 (due {review.due.isoformat()}) {task.title}")
+        print("Finished one? Run: python planner.py revise --done TASK_ID")
+        return 0
+
     if args.command == "today":
         hours = args.hours if args.hours is not None else config.daily_hours
         tasks = engine.get_today_tasks(daily_hours=hours)
+        due_count = len(RevisionStore(config.progress_path).due(engine.get_progress()))
+        if due_count:
+            print(f"Reviews due: {due_count} (run: python planner.py revise)")
         if not tasks:
             print("All tasks are completed or skipped! You are ready to apply and interview.")
             return 0

@@ -81,6 +81,8 @@ python planner.py done W01-T1 --notes "Set up Python 3.12+ + GitHub repo"
 python planner.py schedule --start 2026-12-28 --hours 2 --days 6 --limit 25
 
 # Export live Markdown (default) or CSV spreadsheet report
+python planner.py revise                  # tasks due for 3/7/21-day review
+python planner.py revise --done W01-T1
 python planner.py export --format markdown --out MY_PROGRESS.md
 python planner.py export --format csv --out MY_PROGRESS.csv
 

@@ -35,6 +35,7 @@ from aiml_planner import (  # noqa: E402
     load_config,
 )
 from aiml_planner.cli import main as cli_main  # noqa: E402
+from aiml_planner.revision import RevisionStore  # noqa: E402
 from aiml_planner.core.engine import PlannerEngine  # noqa: E402
 from aiml_planner.exporters.markdown_exporter import MarkdownReportExporter  # noqa: E402
 from aiml_planner.config import load_tutors  # noqa: E402
@@ -1082,6 +1083,31 @@ class TestRegressions(unittest.TestCase):
         caught.exception.close()
         with urllib.request.urlopen(url, timeout=5) as response:
             self.assertEqual(response.status, 200)
+
+
+class TestSpacedRevision(unittest.TestCase):
+    def setUp(self) -> None:
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.store = RevisionStore(Path(tmp.name) / "progress.json")
+        self.progress = {
+            "W01-T1": ProgressEntry("W01-T1", TaskStatus.DONE, "2026-01-01T12:00:00+00:00", "")
+        }
+
+    def test_review_cycle(self) -> None:
+        self.assertEqual(self.store.due(self.progress, date(2026, 1, 3)), [])
+        for day in (date(2026, 1, 4), date(2026, 1, 8), date(2026, 1, 22)):
+            self.assertEqual(len(self.store.due(self.progress, day)), 1)
+            self.store.mark(self.progress, "w01-t1", day)
+        self.assertEqual(self.store.pending(self.progress), [])
+
+    def test_late_review_pushes_next_one_back(self) -> None:
+        self.store.mark(self.progress, "W01-T1", date(2026, 2, 1))
+        self.assertEqual(self.store.pending(self.progress)[0].due, date(2026, 2, 5))
+
+    def test_early_review_is_refused(self) -> None:
+        with self.assertRaises(ValueError):
+            self.store.mark(self.progress, "W01-T1", date(2026, 1, 2))
 
 
 if __name__ == "__main__":
