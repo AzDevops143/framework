@@ -4103,7 +4103,24 @@ def make_handler(
         return initial_progress_path.parent / f"progress_{safe_stem}.json"
 
     class DashboardHandler(BaseHTTPRequestHandler):
+        def _is_allowed_host(self) -> bool:
+            """Block DNS rebinding when the server is bound to loopback."""
+            bound = str(self.server.server_address[0])
+            if not (bound.startswith("127.") or bound == "::1"):
+                return True  # The user deliberately exposed the server.
+            host = (self.headers.get("Host") or "").strip()
+            if not host:
+                return True
+            try:
+                name = urlparse(f"//{host}").hostname
+            except ValueError:
+                return False
+            return name in {"localhost", "127.0.0.1", "::1", bound}
+
         def do_GET(self) -> None:
+            if not self._is_allowed_host():
+                self._send_json(HTTPStatus.FORBIDDEN, {"error": "Host not allowed."})
+                return
             parsed = urlparse(self.path)
             qs = parse_qs(parsed.query)
 
@@ -4264,7 +4281,7 @@ def make_handler(
         def do_POST(self) -> None:
             parsed = urlparse(self.path)
 
-            if not self._is_same_origin():
+            if not self._is_allowed_host() or not self._is_same_origin():
                 self._drain_bounded()
                 self.close_connection = True
                 self._send_json(HTTPStatus.FORBIDDEN, {"error": "Cross-origin requests are not allowed."}, close_conn=True)

@@ -16,5 +16,5 @@ env/
 .DS_Store
 Thumbs.db
 
-# Local planner progress (uncomment if you don't want personal progress tracked in git)
-# data/progress.json
+# Personal data: never commit
+data/*.json

@@ -86,10 +86,14 @@ class PlannerEngine:
                 notes="",
             )
         else:
+            # Editing the note on a finished task must not move its completion
+            # date, which drives the streak and pace calculations.
+            previous = progress.get(task.id)
+            keep_date = previous is not None and previous.status == status == TaskStatus.DONE
             entry = ProgressEntry(
                 task_id=task.id,
                 status=status,
-                updated_at=_utc_now_iso(),
+                updated_at=previous.updated_at if keep_date else _utc_now_iso(),
                 notes=notes,
             )
             progress[task.id] = entry
@@ -378,10 +382,18 @@ class PlannerEngine:
             study_days_per_week=study_days_per_week,
         )
 
-    def export_report(self, output_path: str | Path | None = None) -> str:
+    def export_report(
+        self,
+        output_path: str | Path | None = None,
+        daily_hours: float = 2.0,
+        study_days_per_week: int = 6,
+    ) -> str:
         """Render the study report and optionally write it to disk atomically."""
         progress = self.storage.load_progress()
-        summary = self.get_summary()
+        summary = self.get_summary(
+            daily_hours=daily_hours,
+            study_days_per_week=study_days_per_week,
+        )
         rendered = self.exporter.export(self.plan, progress, summary)
 
         if output_path is not None:

@@ -354,7 +354,11 @@ def _dispatch(args: argparse.Namespace) -> int:
 
         default_out = "ROADMAP.csv" if config.exporter == "csv" else "ROADMAP.md"
         out = Path(args.out if args.out is not None else default_out)
-        engine.export_report(out)
+        engine.export_report(
+            out,
+            daily_hours=config.daily_hours,
+            study_days_per_week=config.study_days_per_week,
+        )
         print(f"Exported study roadmap report ({config.exporter}) to {out}")
         return 0
 
